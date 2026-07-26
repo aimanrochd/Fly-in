@@ -23,7 +23,10 @@ def parse_file(path: str) -> tuple[int, list[tuple[int, str, str]], list[tuple[i
                             if nb_drones <= 0:
                                 raise ParseError("the number is not a possitive integer", index)
                     elif before.lower() in ("start_hub", "end_hub", "hub"):
-                        zone_lines.append((index, before, after.strip()))
+                        first, second = split_metadata(after.strip(), index)
+                        name, x, y = parse_zone_fields(first, index)
+                        metadata = parse_metadata(second, index)
+                        zone_lines.append((index, before, name, x, y, metadata))
                     elif before.lower() == "connection":
                         connection_lines.append((index, after.strip()))
                     else:
