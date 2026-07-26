@@ -2,7 +2,7 @@ from fly_in.errors import ParseError
 
 
 
-def parse_file(path: str):
+def parse_file(path: str) -> tuple[int, list[tuple[int, str, str]], list[tuple[int, str]]]:
     try:
         with open(path, 'r') as map:
             lines = map.readlines()
@@ -33,3 +33,16 @@ def parse_file(path: str):
         return nb_drones, zone_lines, connection_lines
     except OSError as err:
         raise ParseError(f"cannot read file {path!r}: {err}") from err
+
+def split_metadata(text: str, index: int) -> tuple[str, str]:
+    if "[" not in text:
+        if "]" in text:
+            raise ParseError("the metadata doesn't have e '['", index)
+        else:
+            return text.strip(), ""
+    before, bracket, after = text.partition("[")
+    if after.endswith("]"):
+        after = after[:-1]
+    else:
+        raise ParseError("the metadata doesn't ends with ']'", index)
+    return before, after
