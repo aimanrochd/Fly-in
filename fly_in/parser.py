@@ -55,10 +55,29 @@ def parse_zone_fields(head: str, index: int) -> tuple[str, int, int]:
 )
     zone, x_raw, y_raw = fields
     if '-' in zone:
-        raise ParseError("there is a '-' in the zone name", index)
+        raise ParseError(
+    f"zone name {zone!r} must not contain '-' "
+    f"(connections use '-' as separator)", index
+)
     try:
         x = int(x_raw)
         y = int(y_raw)
     except ValueError:
         raise ParseError("x or y is not a integer", index)
     return zone, x, y
+
+def parse_metadata(body: str, index: int) -> dict[str, str]:
+    metadata: dict[str, str] = {}
+    tokens = body.split()
+    for token in tokens:
+        key, sep, value = token.partition('=')
+        if sep == "":
+            raise ParseError("there was no = at all", index)
+        if key == "":
+            raise ParseError("there is no key", index)
+        if value == "":
+            raise ParseError("there is no value", index)
+        if key in metadata:
+            raise ParseError("key already in metadata", index)
+        metadata[key] = value
+    return metadata
