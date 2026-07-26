@@ -28,8 +28,8 @@ def parse_file(path: str):
                         connection_lines.append((index, after.strip()))
                     else:
                         raise ParseError("unrecognised line", index)
-        if nb_drones == None:
+        if nb_drones is None:
             raise ParseError("there is no nb_drones")
         return nb_drones, zone_lines, connection_lines
     except OSError as err:
-        raise ParseError("ERROR") from err
+        raise ParseError(f"cannot read file {path!r}: {err}") from err
