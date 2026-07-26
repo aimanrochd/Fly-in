@@ -46,3 +46,19 @@ def split_metadata(text: str, index: int) -> tuple[str, str]:
     else:
         raise ParseError("the metadata doesn't ends with ']'", index)
     return before, after
+
+def parse_zone_fields(head: str, index: int) -> tuple[str, int, int]:
+    fields = head.split()
+    if len(fields) != 3:
+        raise ParseError(
+    f"expected '<name> <x> <y>', got {len(fields)} fields", index
+)
+    zone, x_raw, y_raw = fields
+    if '-' in zone:
+        raise ParseError("there is a '-' in the zone name", index)
+    try:
+        x = int(x_raw)
+        y = int(y_raw)
+    except ValueError:
+        raise ParseError("x or y is not a integer", index)
+    return zone, x, y
