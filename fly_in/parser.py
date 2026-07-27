@@ -57,7 +57,7 @@ def split_metadata(text: str, index: int) -> tuple[str, str]:
         after = after[:-1]
     else:
         raise ParseError("the metadata doesn't ends with ']'", index)
-    return before, after
+    return before.strip(), after
 
 
 def parse_zone_fields(head: str, index: int) -> tuple[str, int, int]:
