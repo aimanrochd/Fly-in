@@ -10,6 +10,7 @@ class Graph:
         self._connection_keys: set[tuple[str, str]] = set()
         self._start_name: str | None = None
         self._end_name: str | None = None
+        self._adjacency: dict[str, list[tuple[str, Connection]]] = {}
 
     def add_zone(self, zone: Zone, index: int) -> None:
         if zone.name in self.zones:
