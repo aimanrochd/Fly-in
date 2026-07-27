@@ -1,23 +1,15 @@
 from fly_in.errors import ParseError
+ZoneLine = tuple[int, str, str, int, int, dict[str, str]]
+ConnectionLine = tuple[int, str, str, dict[str, str]]
 
 
-def parse_file(
-    path: str,
-) -> tuple[
-    int,
-    list[tuple[int, str, str, int, int, dict[str, str]]],
-    list[tuple[int, str, dict[str, str]]],
-]:
+def parse_file(path: str) -> tuple[int, list[ZoneLine], list[ConnectionLine]]:
     try:
         with open(path, 'r') as map:
             lines = map.readlines()
             nb_drones: int | None = None
-            zone_lines: list[
-                tuple[int, str, str, int, int, dict[str, str]]
-            ] = []
-            connection_lines: list[
-                tuple[int, str, dict[str, str]]
-            ] = []
+            zone_lines: list[ZoneLine] = []
+            connection_lines: list[ConnectionLine] = []
             for index, line in enumerate(lines, 1):
                 line = line.strip()
                 if line == "" or line.startswith('#'):
@@ -31,7 +23,7 @@ def parse_file(
                             raise ParseError("nb_drones is not int", index)
                         if nb_drones <= 0:
                             raise ParseError("the number is not a "
-                                                 "possitive integer", index)
+                                             "possitive integer", index)
                     elif before.lower() in ("start_hub",
                                             "end_hub", "hub"):
                         first, second = split_metadata(after.strip(), index)
@@ -42,7 +34,9 @@ def parse_file(
                     elif before.lower() == "connection":
                         first, second = split_metadata(after.strip(), index)
                         metadata = parse_metadata(second, index)
-                        connection_lines.append((index, first, metadata))
+                        zone_a, zone_b = parse_connection_head(first, index)
+                        connection_lines.append(
+                            (index, zone_a, zone_b, metadata))
                     else:
                         raise ParseError("unrecognised line", index)
         if nb_drones is None:
@@ -101,6 +95,7 @@ def parse_metadata(body: str, index: int) -> dict[str, str]:
             raise ParseError("key already in metadata", index)
         metadata[key] = value
     return metadata
+
 
 def parse_connection_head(head: str, index: int) -> tuple[str, str]:
     if '-' not in head:
