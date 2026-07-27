@@ -1,0 +1,34 @@
+from fly_in.zone import Zone
+from fly_in.connection import Connection
+from fly_in.errors import ParseError
+
+
+class Graph:
+    def __init__(self) -> None:
+        self.zones: dict[str, Zone] = {}
+        self.connections: list[Connection] = []
+        self._connection_keys: set[tuple[str, str]] = set()
+        self._start_name: str | None = None
+        self._end_name: str | None = None
+
+    def add_zone(self, zone: Zone, index: int) -> None:
+        if zone.name in self.zones:
+            raise ParseError("duplicate name", index)
+        if zone.is_start:
+            if self._start_name is not None:
+                raise ParseError("duplicate 'start_hub:' declaration", index)
+            self._start_name = zone.name
+        if zone.is_end:
+            if self._end_name is not None:
+                raise ParseError("duplicate 'end_hub:' declaration", index)
+            self._end_name = zone.name
+        self.zones[zone.name] = zone
+
+    def add_connection(self, connection: Connection, index: int) -> None:
+        for con in (connection.zone_a, connection.zone_b):
+            if con not in self.zones:
+                raise ParseError(f"{con!r} is not a defined zone", index)
+        if connection.key in self._connection_keys:
+            raise ParseError("duplicate key", index)
+        self.connections.append(connection)
+        self._connection_keys.add(connection.key)
