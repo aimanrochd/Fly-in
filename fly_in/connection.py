@@ -19,4 +19,5 @@ class Connection:
 
     @property
     def key(self) -> tuple[str, str]:
-        return tuple(sorted((self.zone_a, self.zone_b)))
+        names = sorted((self.zone_a, self.zone_b))
+        return names[0], names[1]

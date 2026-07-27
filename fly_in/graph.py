@@ -32,3 +32,21 @@ class Graph:
             raise ParseError("duplicate key", index)
         self.connections.append(connection)
         self._connection_keys.add(connection.key)
+
+    @property
+    def start(self) -> Zone:
+        if self._start_name is None:
+            raise ParseError("missing 'start_hub:' declaration")
+        return self.zones[self._start_name]
+
+    @property
+    def end(self) -> Zone:
+        if self._end_name is None:
+            raise ParseError("missing 'end_hub:' declaration")
+        return self.zones[self._end_name]
+
+    def validate(self) -> None:
+        if self._start_name is None:
+            raise ParseError("missing 'start_hub:' declaration")
+        if self._end_name is None:
+            raise ParseError("missing 'end_hub:' declaration")
