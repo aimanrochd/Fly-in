@@ -29,8 +29,8 @@ def parse_file(
                             nb_drones = int(after)
                         except ValueError:
                             raise ParseError("nb_drones is not int", index)
-                            if nb_drones <= 0:
-                                raise ParseError("the number is not a "
+                        if nb_drones <= 0:
+                            raise ParseError("the number is not a "
                                                  "possitive integer", index)
                     elif before.lower() in ("start_hub",
                                             "end_hub", "hub"):
@@ -101,3 +101,15 @@ def parse_metadata(body: str, index: int) -> dict[str, str]:
             raise ParseError("key already in metadata", index)
         metadata[key] = value
     return metadata
+
+def parse_connection_head(head: str, index: int) -> tuple[str, str]:
+    if '-' not in head:
+        raise ParseError("there is no '-' in the connection", index)
+    if head.startswith('-'):
+        raise ParseError("the connection starts with '-'", index)
+    if head.endswith('-'):
+        raise ParseError("the connection ends with '-'", index)
+    before, sep, after = head.partition('-')
+    if '-' in before or '-' in after:
+        raise ParseError("there is more than one '-'", index)
+    return before, after
