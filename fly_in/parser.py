@@ -28,7 +28,9 @@ def parse_file(path: str) -> tuple[int, list[tuple[int, str, str]], list[tuple[i
                         metadata = parse_metadata(second, index)
                         zone_lines.append((index, before, name, x, y, metadata))
                     elif before.lower() == "connection":
-                        connection_lines.append((index, after.strip()))
+                        first, second = split_metadata(after.strip(), index)
+                        metadata = parse_metadata(second, index)
+                        connection_lines.append((index, first, metadata))
                     else:
                         raise ParseError("unrecognised line", index)
         if nb_drones is None:
