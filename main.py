@@ -8,11 +8,11 @@ def main() -> int:
         print(f"usage: {sys.argv[0]} <map_file>", file=sys.stderr)
         return 1
     try:
-        drones, zones, connections = parse_file(sys.argv[1])
+        drones, graph = parse_file(sys.argv[1])
     except ParseError as err:
         print(err, file=sys.stderr)
         return 1
-    print(drones, len(zones), len(connections))
+    print(drones, len(graph.zones), len(graph.connections))
     return 0
 
 

@@ -1,15 +1,19 @@
 from fly_in.errors import ParseError
+from fly_in.graph import Graph
+from fly_in.zone import Zone, ZoneType
+from fly_in.connection import Connection
+
+
 ZoneLine = tuple[int, str, str, int, int, dict[str, str]]
 ConnectionLine = tuple[int, str, str, dict[str, str]]
 
 
-def parse_file(path: str) -> tuple[int, list[ZoneLine], list[ConnectionLine]]:
+def parse_file(path: str) -> tuple[int, Graph]:
     try:
         with open(path, 'r') as map:
+            graph = Graph()
             lines = map.readlines()
             nb_drones: int | None = None
-            zone_lines: list[ZoneLine] = []
-            connection_lines: list[ConnectionLine] = []
             for index, line in enumerate(lines, 1):
                 line = line.strip()
                 if line == "" or line.startswith('#'):
@@ -29,19 +33,30 @@ def parse_file(path: str) -> tuple[int, list[ZoneLine], list[ConnectionLine]]:
                         first, second = split_metadata(after.strip(), index)
                         name, x, y = parse_zone_fields(first, index)
                         metadata = parse_metadata(second, index)
-                        zone_lines.append((index, before, name,
-                                           x, y, metadata))
+                        raw_type = metadata.get('zone', 'normal')
+                        try:
+                            zone_type = ZoneType(raw_type)
+                        except ValueError:
+                            raise ParseError(
+                                f"invalid zone type {raw_type!r}", index
+                            )
+                        zone = Zone(name, x, y, zone_type, None, 1,
+                                    before.lower() == "start_hub",
+                                    before.lower() == "end_hub")
+                        graph.add_zone(zone, index)
                     elif before.lower() == "connection":
                         first, second = split_metadata(after.strip(), index)
                         metadata = parse_metadata(second, index)
                         zone_a, zone_b = parse_connection_head(first, index)
-                        connection_lines.append(
-                            (index, zone_a, zone_b, metadata))
+                        connection = Connection(zone_a, zone_b, 1)
+                        graph.add_connection(connection, index)
                     else:
                         raise ParseError("unrecognised line", index)
+        graph.validate()
+        graph.build_adjacency()
         if nb_drones is None:
             raise ParseError("there is no nb_drones")
-        return nb_drones, zone_lines, connection_lines
+        return nb_drones, graph
     except OSError as err:
         raise ParseError(f"cannot read file {path!r}: {err}") from err
 
