@@ -4,10 +4,6 @@ from fly_in.zone import Zone, ZoneType
 from fly_in.connection import Connection
 
 
-ZoneLine = tuple[int, str, str, int, int, dict[str, str]]
-ConnectionLine = tuple[int, str, str, dict[str, str]]
-
-
 def positive_int(value: str, field: str, index: int) -> int:
     try:
         result = int(value)
@@ -38,6 +34,11 @@ def parse_file(path: str) -> tuple[int, Graph]:
                         first, second = split_metadata(after.strip(), index)
                         name, x, y = parse_zone_fields(first, index)
                         metadata = parse_metadata(second, index)
+                        allowed = {'zone', 'color', 'max_drones'}
+                        unknown = set(metadata) - allowed
+                        if unknown:
+                            raise ParseError(
+                                f"unknown metadata key(s): {unknown}", index)
                         raw_type = metadata.get('zone', 'normal')
                         try:
                             zone_type = ZoneType(raw_type)
@@ -56,6 +57,11 @@ def parse_file(path: str) -> tuple[int, Graph]:
                     elif before.lower() == "connection":
                         first, second = split_metadata(after.strip(), index)
                         metadata = parse_metadata(second, index)
+                        allowed = {'max_link_capacity'}
+                        unknown = set(metadata) - allowed
+                        if unknown:
+                            raise ParseError(
+                                f"unknown metadata key(s): {unknown}", index)
                         max_link_capacity = positive_int(
                             metadata.get('max_link_capacity', '1'),
                             "max_link_capacity", index)
