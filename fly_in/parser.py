@@ -40,7 +40,8 @@ def parse_file(path: str) -> tuple[int, Graph]:
                             raise ParseError(
                                 f"invalid zone type {raw_type!r}", index
                             )
-                        zone = Zone(name, x, y, zone_type, None, 1,
+                        color = metadata.get('color')
+                        zone = Zone(name, x, y, zone_type, color, 1,
                                     before.lower() == "start_hub",
                                     before.lower() == "end_hub")
                         graph.add_zone(zone, index)
