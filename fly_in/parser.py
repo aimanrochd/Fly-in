@@ -8,6 +8,16 @@ ZoneLine = tuple[int, str, str, int, int, dict[str, str]]
 ConnectionLine = tuple[int, str, str, dict[str, str]]
 
 
+def positive_int(value: str, field: str, index: int) -> int:
+    try:
+        result = int(value)
+    except ValueError:
+        raise ParseError(f"{value} in the {field} is a bad value", index)
+    if result <= 0:
+        raise ParseError(f"the value of {result} is a bad value", index)
+    return result
+
+
 def parse_file(path: str) -> tuple[int, Graph]:
     try:
         with open(path, 'r') as map:
@@ -21,13 +31,8 @@ def parse_file(path: str) -> tuple[int, Graph]:
                 else:
                     before, sep, after = line.partition(':')
                     if before.lower() == "nb_drones":
-                        try:
-                            nb_drones = int(after)
-                        except ValueError:
-                            raise ParseError("nb_drones is not int", index)
-                        if nb_drones <= 0:
-                            raise ParseError("the number is not a "
-                                             "possitive integer", index)
+                        nb_drones = positive_int(
+                            after.strip(), "nb_drones", index)
                     elif before.lower() in ("start_hub",
                                             "end_hub", "hub"):
                         first, second = split_metadata(after.strip(), index)
@@ -40,16 +45,21 @@ def parse_file(path: str) -> tuple[int, Graph]:
                             raise ParseError(
                                 f"invalid zone type {raw_type!r}", index
                             )
+                        max_drones = positive_int(
+                            metadata.get('max_drones', '1'), "max_drones", index)
                         color = metadata.get('color')
-                        zone = Zone(name, x, y, zone_type, color, 1,
+                        zone = Zone(name, x, y, zone_type, color, max_drones,
                                     before.lower() == "start_hub",
                                     before.lower() == "end_hub")
                         graph.add_zone(zone, index)
                     elif before.lower() == "connection":
                         first, second = split_metadata(after.strip(), index)
                         metadata = parse_metadata(second, index)
+                        max_link_capacity = positive_int(
+                            metadata.get('max_link_capacity', '1'), "max_link_capacity", index)
                         zone_a, zone_b = parse_connection_head(first, index)
-                        connection = Connection(zone_a, zone_b, 1)
+                        connection = Connection(
+                            zone_a, zone_b, max_link_capacity)
                         graph.add_connection(connection, index)
                     else:
                         raise ParseError("unrecognised line", index)
