@@ -51,3 +51,12 @@ class Graph:
             raise ParseError("missing 'start_hub:' declaration")
         if self._end_name is None:
             raise ParseError("missing 'end_hub:' declaration")
+
+    def build_adjacency(self) -> None:
+        self._adjacency = {zone: [] for zone in self.zones}
+        for con in self.connections:
+            self._adjacency[con.zone_a].append((con.zone_b, con))
+            self._adjacency[con.zone_b].append((con.zone_a, con))
+
+    def neighbours(self, name: str) -> list[tuple[str, Connection]]:
+        return self._adjacency[name]
