@@ -46,7 +46,8 @@ def parse_file(path: str) -> tuple[int, Graph]:
                                 f"invalid zone type {raw_type!r}", index
                             )
                         max_drones = positive_int(
-                            metadata.get('max_drones', '1'), "max_drones", index)
+                            metadata.get('max_drones', '1'),
+                            "max_drones", index)
                         color = metadata.get('color')
                         zone = Zone(name, x, y, zone_type, color, max_drones,
                                     before.lower() == "start_hub",
@@ -56,7 +57,8 @@ def parse_file(path: str) -> tuple[int, Graph]:
                         first, second = split_metadata(after.strip(), index)
                         metadata = parse_metadata(second, index)
                         max_link_capacity = positive_int(
-                            metadata.get('max_link_capacity', '1'), "max_link_capacity", index)
+                            metadata.get('max_link_capacity', '1'),
+                            "max_link_capacity", index)
                         zone_a, zone_b = parse_connection_head(first, index)
                         connection = Connection(
                             zone_a, zone_b, max_link_capacity)
