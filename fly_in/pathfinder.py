@@ -3,7 +3,7 @@ import heapq
 from fly_in.graph import Graph
 
 
-def shortest_path_cost(graph: Graph) -> int | None:
+def shortest_path_cost(graph: Graph) -> tuple[int, list[str]] | None:
     start = graph.start.name
     end = graph.end.name
     cost: dict[str, int] = {start: 0}
@@ -17,8 +17,7 @@ def shortest_path_cost(graph: Graph) -> int | None:
             continue
         visited.add(name)
         if name == end:
-            print(previous)
-            return current_cost
+            return current_cost, build_path(previous, start, end)
         neighbours = graph.neighbours(name)
         for neighbour, _ in neighbours:
             if graph.zones[neighbour].is_blocked:
