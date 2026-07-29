@@ -1,0 +1,6 @@
+nb_drones: 2
+start_hub: base 0 0
+end_hub: goal 5 5
+hub: mid 2 2
+start_hub: other 1 1
+connection: base-mid
