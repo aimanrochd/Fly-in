@@ -28,5 +28,14 @@ def shortest_path_cost(graph: Graph) -> int | None:
             cost[neighbour] = new_cost
             previous[neighbour] = name
             heapq.heappush(heap, (new_cost, neighbour))
-
     return None
+
+
+def build_path(previous: dict[str, str], start: str, end: str) -> list[str]:
+    path: list[str] = []
+    current = end
+    while current != start:
+        path.append(current)
+        current = previous[current]
+    path.append(current)
+    return path[::-1]
