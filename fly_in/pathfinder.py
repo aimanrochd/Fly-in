@@ -7,7 +7,7 @@ class PathFinder:
     def __init__(self, graph: Graph) -> None:
         self.graph = graph
 
-    def shortest_path_cost(self) -> tuple[int, list[str]] | None:
+    def shortest_path(self) -> tuple[int, list[str]] | None:
         start = self.graph.start.name
         end = self.graph.end.name
         cost: dict[str, int] = {start: 0}
