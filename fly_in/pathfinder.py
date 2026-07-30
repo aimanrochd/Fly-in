@@ -28,7 +28,8 @@ class PathFinder:
                 return current_cost, self._build_path(previous, start, end)
             neighbours = self.graph.neighbours(name)
             for neighbour, _ in neighbours:
-                if self.graph.zones[neighbour].is_blocked or neighbour in excluded:
+                if self.graph.zones[neighbour].is_blocked
+                            or neighbour in excluded:
                     continue
                 zone = self.graph.zones[neighbour]
                 new_cost = current_cost + \
