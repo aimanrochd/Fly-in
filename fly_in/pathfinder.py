@@ -53,3 +53,15 @@ class PathFinder:
             current = previous[current]
         path.append(current)
         return path[::-1]
+
+    def disjoint_paths(self) -> list[tuple[int, list[str]]]:
+        result: list[tuple[int, list[str]]] = []
+        excluded: set[str] = set()
+        while True:
+            result_pair = self.shortest_path(excluded)
+            if result_pair is None:
+                break
+            cost, path = result_pair
+            result.append((cost, path))
+            excluded.update(path[1:-1])
+        return result
