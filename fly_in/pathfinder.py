@@ -64,4 +64,6 @@ class PathFinder:
             cost, path = result_pair
             result.append((cost, path))
             excluded.update(path[1:-1])
+            if not path[1:-1]:
+                break
         return result
