@@ -26,9 +26,9 @@ class Graph:
         self.zones[zone.name] = zone
 
     def add_connection(self, connection: Connection, index: int) -> None:
-        for con in (connection.zone_a, connection.zone_b):
-            if con not in self.zones:
-                raise ParseError(f"{con!r} is not a defined zone", index)
+        for zone_name in (connection.zone_a, connection.zone_b):
+            if zone_name not in self.zones:
+                raise ParseError(f"{zone_name!r} is not a defined zone", index)
         if connection.key in self._connection_keys:
             raise ParseError("duplicate key", index)
         self.connections.append(connection)
