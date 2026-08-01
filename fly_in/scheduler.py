@@ -27,4 +27,9 @@ class Scheduler:
         return maximum
 
     def assignments(self) -> list[int]:
-        ...
+        counts = self.distribute()
+        result: list[int] = []
+        for i in range(len(counts)):
+            for _ in range(counts[i]):
+                result.append(i)
+        return result
