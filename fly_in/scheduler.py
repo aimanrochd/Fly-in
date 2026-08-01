@@ -1,7 +1,8 @@
 
 
 class Scheduler:
-    def __init__(self, routes, nb_drones) -> None:
+    def __init__(self, routes: list[tuple[int, list[str]]],
+             nb_drones: int) -> None:
         self.routes = routes
         self.nb_drones = nb_drones
 
