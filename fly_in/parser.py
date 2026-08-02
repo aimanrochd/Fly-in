@@ -20,12 +20,17 @@ def parse_file(path: str) -> tuple[int, Graph]:
             graph = Graph()
             lines = map.readlines()
             nb_drones: int | None = None
+            first_content_line = True
             for index, line in enumerate(lines, 1):
                 line = line.strip()
                 if line == "" or line.startswith('#'):
                     continue
                 else:
                     before, sep, after = line.partition(':')
+                    if before.lower() == "nb_drones"\
+                        and not first_content_line:
+                        raise ParseError("nb_drones must be the first line", index)
+
                     if before.lower() == "nb_drones":
                         nb_drones = positive_int(
                             after.strip(), "nb_drones", index)
@@ -71,6 +76,7 @@ def parse_file(path: str) -> tuple[int, Graph]:
                         graph.add_connection(connection, index)
                     else:
                         raise ParseError("unrecognised line", index)
+                    first_content_line = False
         graph.validate()
         graph.build_adjacency()
         if nb_drones is None:

@@ -1,3 +1,7 @@
+# TODO
+README add ALGO EXPL
+
+
 *This project has been created as part of the 42 curriculum by &lt;your_login&gt;.*
 
 # Fly-in
