@@ -22,20 +22,34 @@ def parse_file(path: str) -> tuple[int, Graph]:
             nb_drones: int | None = None
             first_content_line = True
             for index, line in enumerate(lines, 1):
-                line = line.split('#')[0].strip()
-                if not line:
+                line = line.split('#')[0].rstrip()
+                if not line or not line.strip():
                     continue
+
+                if ':' not in line:
+                    raise ParseError("unrecognised line", index)
+
                 before, sep, after = line.partition(':')
-                if (before.lower() == "nb_drones"
-                        and not first_content_line):
+
+                if not after.startswith(' '):
+                    raise ParseError(
+                        f"missing space after colon in '{before}:'", index
+                    )
+
+                tag = before.lower().strip()
+                after_content = after.strip()
+
+                if tag == "nb_drones" and not first_content_line:
                     raise ParseError("nb_drones must be the first line", index)
 
-                if before.lower() == "nb_drones":
+                if tag == "nb_drones":
                     nb_drones = positive_int(
-                        after.strip(), "nb_drones", index)
-                elif before.lower() in ("start_hub",
-                                        "end_hub", "hub"):
-                    first, second = split_metadata(after.strip(), 3, index)
+                        after_content, "nb_drones", index)
+                elif tag in ("start_hub", "end_hub", "hub"):
+                    is_start = (tag == "start_hub")
+                    is_end = (tag == "end_hub")
+
+                    first, second = split_metadata(after_content, 3, index)
                     name, x, y = parse_zone_fields(first, index)
                     metadata = parse_metadata(second, index)
                     allowed = {'zone', 'color', 'max_drones'}
@@ -43,6 +57,13 @@ def parse_file(path: str) -> tuple[int, Graph]:
                     if unknown:
                         raise ParseError(
                             f"unknown metadata key(s): {unknown}", index)
+
+                    if is_start or is_end:
+                        if 'max_drones' in metadata:
+                            del metadata['max_drones']
+                        if metadata.get('zone') == 'blocked':
+                            metadata['zone'] = 'normal'
+
                     raw_type = metadata.get('zone', 'normal')
                     try:
                         zone_type = ZoneType(raw_type)
@@ -55,11 +76,10 @@ def parse_file(path: str) -> tuple[int, Graph]:
                         "max_drones", index)
                     color = metadata.get('color')
                     zone = Zone(name, x, y, zone_type, color, max_drones,
-                                before.lower() == "start_hub",
-                                before.lower() == "end_hub")
+                                is_start, is_end)
                     graph.add_zone(zone, index)
-                elif before.lower() == "connection":
-                    first, second = split_metadata(after.strip(), 1, index)
+                elif tag == "connection":
+                    first, second = split_metadata(after_content, 1, index)
                     metadata = parse_metadata(second, index)
                     allowed = {'max_link_capacity'}
                     unknown = set(metadata) - allowed
