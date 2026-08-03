@@ -22,61 +22,60 @@ def parse_file(path: str) -> tuple[int, Graph]:
             nb_drones: int | None = None
             first_content_line = True
             for index, line in enumerate(lines, 1):
-                line = line.strip()
-                if line == "" or line.startswith('#'):
+                line = line.split('#')[0].strip()
+                if not line:
                     continue
-                else:
-                    before, sep, after = line.partition(':')
-                    if before.lower() == "nb_drones"\
-                        and not first_content_line:
-                        raise ParseError("nb_drones must be the first line", index)
+                before, sep, after = line.partition(':')
+                if (before.lower() == "nb_drones"
+                        and not first_content_line):
+                    raise ParseError("nb_drones must be the first line", index)
 
-                    if before.lower() == "nb_drones":
-                        nb_drones = positive_int(
-                            after.strip(), "nb_drones", index)
-                    elif before.lower() in ("start_hub",
-                                            "end_hub", "hub"):
-                        first, second = split_metadata(after.strip(), index)
-                        name, x, y = parse_zone_fields(first, index)
-                        metadata = parse_metadata(second, index)
-                        allowed = {'zone', 'color', 'max_drones'}
-                        unknown = set(metadata) - allowed
-                        if unknown:
-                            raise ParseError(
-                                f"unknown metadata key(s): {unknown}", index)
-                        raw_type = metadata.get('zone', 'normal')
-                        try:
-                            zone_type = ZoneType(raw_type)
-                        except ValueError:
-                            raise ParseError(
-                                f"invalid zone type {raw_type!r}", index
-                            )
-                        max_drones = positive_int(
-                            metadata.get('max_drones', '1'),
-                            "max_drones", index)
-                        color = metadata.get('color')
-                        zone = Zone(name, x, y, zone_type, color, max_drones,
-                                    before.lower() == "start_hub",
-                                    before.lower() == "end_hub")
-                        graph.add_zone(zone, index)
-                    elif before.lower() == "connection":
-                        first, second = split_metadata(after.strip(), index)
-                        metadata = parse_metadata(second, index)
-                        allowed = {'max_link_capacity'}
-                        unknown = set(metadata) - allowed
-                        if unknown:
-                            raise ParseError(
-                                f"unknown metadata key(s): {unknown}", index)
-                        max_link_capacity = positive_int(
-                            metadata.get('max_link_capacity', '1'),
-                            "max_link_capacity", index)
-                        zone_a, zone_b = parse_connection_head(first, index)
-                        connection = Connection(
-                            zone_a, zone_b, max_link_capacity)
-                        graph.add_connection(connection, index)
-                    else:
-                        raise ParseError("unrecognised line", index)
-                    first_content_line = False
+                if before.lower() == "nb_drones":
+                    nb_drones = positive_int(
+                        after.strip(), "nb_drones", index)
+                elif before.lower() in ("start_hub",
+                                        "end_hub", "hub"):
+                    first, second = split_metadata(after.strip(), 3, index)
+                    name, x, y = parse_zone_fields(first, index)
+                    metadata = parse_metadata(second, index)
+                    allowed = {'zone', 'color', 'max_drones'}
+                    unknown = set(metadata) - allowed
+                    if unknown:
+                        raise ParseError(
+                            f"unknown metadata key(s): {unknown}", index)
+                    raw_type = metadata.get('zone', 'normal')
+                    try:
+                        zone_type = ZoneType(raw_type)
+                    except ValueError:
+                        raise ParseError(
+                            f"invalid zone type {raw_type!r}", index
+                        )
+                    max_drones = positive_int(
+                        metadata.get('max_drones', '1'),
+                        "max_drones", index)
+                    color = metadata.get('color')
+                    zone = Zone(name, x, y, zone_type, color, max_drones,
+                                before.lower() == "start_hub",
+                                before.lower() == "end_hub")
+                    graph.add_zone(zone, index)
+                elif before.lower() == "connection":
+                    first, second = split_metadata(after.strip(), 1, index)
+                    metadata = parse_metadata(second, index)
+                    allowed = {'max_link_capacity'}
+                    unknown = set(metadata) - allowed
+                    if unknown:
+                        raise ParseError(
+                            f"unknown metadata key(s): {unknown}", index)
+                    max_link_capacity = positive_int(
+                        metadata.get('max_link_capacity', '1'),
+                        "max_link_capacity", index)
+                    zone_a, zone_b = parse_connection_head(first, index)
+                    connection = Connection(
+                        zone_a, zone_b, max_link_capacity)
+                    graph.add_connection(connection, index)
+                else:
+                    raise ParseError("unrecognised line", index)
+                first_content_line = False
         graph.validate()
         graph.build_adjacency()
         if nb_drones is None:
@@ -86,18 +85,28 @@ def parse_file(path: str) -> tuple[int, Graph]:
         raise ParseError(f"cannot read file {path!r}: {err}") from err
 
 
-def split_metadata(text: str, index: int) -> tuple[str, str]:
-    if "[" not in text:
-        if "]" in text:
-            raise ParseError("the metadata doesn't have e '['", index)
-        else:
-            return text.strip(), ""
-    before, bracket, after = text.partition("[")
-    if after.endswith("]"):
-        after = after[:-1]
-    else:
-        raise ParseError("the metadata doesn't ends with ']'", index)
-    return before.strip(), after
+def split_metadata(text: str, count: int, index: int) -> tuple[str, str]:
+    """Split a line body into its first `count` fields and its metadata.
+
+    The fields come first, so anything left after them is the metadata
+    block and must be written '[key=value ...]'. Brackets inside a zone
+    name are harmless: the name is simply the first field.
+    """
+    parts = text.split(None, count)
+    head = " ".join(parts[:count])
+    rest = parts[count].strip() if len(parts) > count else ""
+    if rest == "":
+        return head, ""
+    if not rest.startswith('[') or not rest.endswith(']'):
+        raise ParseError(
+            f"expected a metadata block '[key=value ...]', got {rest!r}",
+            index)
+    body = rest[1:-1]
+    if '[' in body or ']' in body:
+        raise ParseError(
+            f"the metadata block must be a single '[...]' group, "
+            f"got {rest!r}", index)
+    return head, body
 
 
 def parse_zone_fields(head: str, index: int) -> tuple[str, int, int]:

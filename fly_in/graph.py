@@ -25,10 +25,24 @@ class Graph:
             self._end_name = zone.name
         self.zones[zone.name] = zone
 
+    def close_zone_name(self, name: str) -> str | None:
+        """Return a defined zone differing from `name` only by stray
+        characters, e.g. 'ai)man' for 'aiman'. None if there is none."""
+        simple = "".join(c for c in name if c.isalnum())
+        if simple == "":
+            return None
+        for defined in self.zones:
+            if "".join(c for c in defined if c.isalnum()) == simple:
+                return defined
+        return None
+
     def add_connection(self, connection: Connection, index: int) -> None:
         for zone_name in (connection.zone_a, connection.zone_b):
             if zone_name not in self.zones:
-                raise ParseError(f"{zone_name!r} is not a defined zone", index)
+                match = self.close_zone_name(zone_name)
+                hint = f" (did you mean {match!r}?)" if match else ""
+                raise ParseError(
+                    f"{zone_name!r} is not a defined zone{hint}", index)
         if connection.key in self._connection_keys:
             raise ParseError("duplicate key", index)
         self.connections.append(connection)
