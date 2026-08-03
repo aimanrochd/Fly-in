@@ -16,7 +16,6 @@ def main() -> int:
         print(err, file=sys.stderr)
         return 1
 
-    # 1. Find the disjoint paths using your PathFinder
     finder = PathFinder(graph)
     routes = finder.disjoint_paths()  # Returns list of (cost, path) tuples
     
