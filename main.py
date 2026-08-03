@@ -5,6 +5,7 @@ from fly_in.pathfinder import PathFinder
 from fly_in.scheduler import Simulation
 
 
+
 def main() -> int:
     if len(sys.argv) != 2:
         print(f"usage: {sys.argv[0]} <map_file>", file=sys.stderr)
