@@ -1,4 +1,5 @@
-from fly_in.drone import *
+from fly_in.drone import Drone
+
 
 
 class Scheduler:
