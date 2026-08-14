@@ -68,14 +68,13 @@ class Simulation:
         self.active_drones: list[Drone] = []
         self.finished_drones: list[Drone] = []
 
-        self.drones_to_spawn = nb_drones
-        self.next_drone_id = 1
 
         self.occupied_counts: dict[str, int] = {}
 
         scheduler = Scheduler(self.routes, nb_drones, self.graph)
 
-        self.assignments = scheduler.assignments()
+        assignments = scheduler.assignments()
+        self.pending = [(i + 1, r) for i, r in enumerate(assignments)]
 
     def _can_enter_zone(self, zone_name: str) -> bool:
         zone_node = self.graph.zones[zone_name]
@@ -83,7 +82,9 @@ class Simulation:
         return current_occupants < zone_node.capacity
 
     def play_turn(self) -> list[str]:
+
         turn_moves = []
+        link_usage: dict[tuple[str, str], int] = {}
 
         self.active_drones.sort(key=lambda d: d.path_index, reverse=True)
 
@@ -92,11 +93,14 @@ class Simulation:
                 next_name = drone.path[drone.path_index + 1]
                 if not self._can_enter_zone(next_name):
                     continue
+                conn = self.graph.connection_between(drone.location, next_name)
+                if link_usage.get(conn.key, 0) >= conn.max_link_capacity:
+                    continue
                 self.occupied_counts[drone.location] = \
                     self.occupied_counts.get(drone.location, 0) - 1
                 self.occupied_counts[next_name] = \
                     self.occupied_counts.get(next_name, 0) + 1
-                conn = self.graph.connection_between(drone.location, next_name)
+                link_usage[conn.key] = link_usage.get(conn.key, 0) + 1
                 link = f"{conn.zone_a}-{conn.zone_b}"
                 drone.depart(self.graph.zones[next_name].entry_cost, link)
 
@@ -109,35 +113,38 @@ class Simulation:
             else:
                 turn_moves.append(f"{drone.drone_name()}-{drone.transit_link}")
             
-        drones_launched_this_turn = 0
         
-        for _ in range(self.drones_to_spawn):
-            assigned_path_index = self.assignments[self.next_drone_id - 1]
-            path_to_use = self.paths[assigned_path_index]
-            
-            first_zone_after_hub = path_to_use[1]
-            
-            if self._can_enter_zone(first_zone_after_hub):
-                new_drone = Drone(self.next_drone_id, path_to_use)
-                self.occupied_counts[first_zone_after_hub] = \
-                    self.occupied_counts.get(first_zone_after_hub, 0) + 1
-                conn = self.graph.connection_between(
-                    new_drone.location, first_zone_after_hub)
-                link = f"{conn.zone_a}-{conn.zone_b}"
-                new_drone.depart(
-                    self.graph.zones[first_zone_after_hub].entry_cost, link)
-                landed = new_drone.tick()
-                self.active_drones.append(new_drone)
-                if landed:
-                    turn_moves.append(
-                        f"{new_drone.drone_name()}-{new_drone.location}")
-                else:
-                    turn_moves.append(
-                        f"{new_drone.drone_name()}-{new_drone.transit_link}")
-                self.drones_to_spawn -= 1
-                self.next_drone_id += 1
+        blocked_routes: set[int] = set()
+        remaining: list[tuple[int, int]] = []
+        for drone_id, route_index in self.pending:
+            if route_index in blocked_routes:
+                remaining.append((drone_id, route_index))
+                continue
+            path_to_use = self.paths[route_index]
+            first_zone = path_to_use[1]
+            conn = self.graph.connection_between(path_to_use[0], first_zone)
+            if (not self._can_enter_zone(first_zone)
+                    or link_usage.get(conn.key, 0)
+                    >= conn.max_link_capacity):
+                blocked_routes.add(route_index)
+                remaining.append((drone_id, route_index))
+                continue
+            new_drone = Drone(drone_id, path_to_use)
+            link_usage[conn.key] = link_usage.get(conn.key, 0) + 1
+            self.occupied_counts[first_zone] = \
+                self.occupied_counts.get(first_zone, 0) + 1
+            link = f"{conn.zone_a}-{conn.zone_b}"
+            new_drone.depart(self.graph.zones[first_zone].entry_cost, link)
+            landed = new_drone.tick()
+            self.active_drones.append(new_drone)
+            if landed:
+                turn_moves.append(
+                    f"{new_drone.drone_name()}-{new_drone.location}")
             else:
-                break
+                turn_moves.append(
+                    f"{new_drone.drone_name()}-{new_drone.transit_link}")
+            blocked_routes.add(route_index)
+        self.pending = remaining
         
         return turn_moves
     
