@@ -1,5 +1,5 @@
 from fly_in.drone import Drone
-
+from fly_in.graph import Graph
 
 
 class Scheduler:
@@ -38,29 +38,26 @@ class Scheduler:
         return result
 
 class Simulation:
-    # We add graph to the parameters so we can check max_drones
-    def __init__(self, nb_drones: int, paths: list[list[str]], graph) -> None:
+    def __init__(self, nb_drones: int,
+             routes: list[tuple[int, list[str]]],
+             graph: Graph) -> None:
+
         self.nb_drones = nb_drones
-        self.paths = paths
+        self.routes = routes
+        self.paths = [p for _, p in routes]
         self.graph = graph
-        
+
         self.active_drones: list[Drone] = []
         self.finished_drones: list[Drone] = []
-        
+
         self.drones_to_spawn = nb_drones
         self.next_drone_id = 1
-        
-        # Traffic tracker
+
         self.occupied_counts: dict[str, int] = {}
-        
-        # --- SCHEDULER INTEGRATION ---
-        # Convert paths into the format Scheduler expects: (length, path)
-        # Length is len(path) - 1 because we don't count the start_hub
-        routes_data = [(len(p) - 1, p) for p in paths]
+
+        routes_data = [(len(p) - 1, p) for p in self.paths]
         scheduler = Scheduler(routes_data, nb_drones)
-        
-        # This gives us a list like [0, 0, 1, 0] meaning:
-        # Drone 1 takes path 0, Drone 2 takes path 0, Drone 3 takes path 1...
+
         self.assignments = scheduler.assignments()
 
     def _can_enter_zone(self, zone_name: str) -> bool:
