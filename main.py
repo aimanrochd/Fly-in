@@ -4,14 +4,11 @@ import sys
 
 from fly_in.errors import ParseError
 from fly_in.parser import parse_file
+from fly_in.pathfinder import PathFinder
+from fly_in.scheduler import Simulation
 
 
 def main() -> int:
-    """Parse the map given on the command line and print a summary.
-
-    Returns:
-        Process exit code: 0 on success, 1 on a parse error.
-    """
     if len(sys.argv) != 2:
         print(f"usage: {sys.argv[0]} <map_file>", file=sys.stderr)
         return 1
@@ -22,7 +19,19 @@ def main() -> int:
         print(err, file=sys.stderr)
         return 1
 
-    print(drones, len(graph.zones), len(graph.connections))
+    routes = PathFinder(graph).disjoint_paths()
+    if not routes:
+        print("no route from start to end", file=sys.stderr)
+        return 1
+
+    sim = Simulation(drones, routes, graph)
+    turns = 0
+    while not sim.is_complete():
+        moves = sim.play_turn()
+        turns += 1
+        print(' '.join(moves))
+
+    print(f"turns: {turns}", file=sys.stderr)
     return 0
 
 
