@@ -28,6 +28,10 @@ def main() -> int:
     turns = 0
     while not sim.is_complete():
         moves = sim.play_turn()
+        if not moves:
+            print("simulation deadlocked: no drone could move",
+                  file=sys.stderr)
+            return 1
         turns += 1
         print(' '.join(moves))
 
