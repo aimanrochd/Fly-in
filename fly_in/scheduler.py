@@ -4,19 +4,35 @@ from fly_in.graph import Graph
 
 class Scheduler:
     def __init__(self, routes: list[tuple[int, list[str]]],
-                    nb_drones: int) -> None:
+                 nb_drones: int, graph: Graph) -> None:
         self.routes = routes
         self.nb_drones = nb_drones
+        self.graph = graph
+        self.spacings = [self._spacing(path) for _, path in self.routes]
+
+    def _spacing(self, path: list[str]) -> int:
+        """Turns between consecutive drones on this route.
+
+        A drone reserves its destination for the whole transit, so the
+        route's throughput is limited by its most expensive zone.
+        """
+        worst = 1
+        for name in path[1:]:
+            cost = self.graph.zones[name].entry_cost
+            if cost > worst:
+                worst = cost
+        return worst
 
     def distribute(self) -> list[int]:
         counts = [0] * len(self.routes)
-        for _ in range(self.nb_drones):          # ← outer: one per drone
+        for _ in range(self.nb_drones):
             best = 0
-            for i in range(len(counts)):         # ← inner: find cheapest route
-                if (self.routes[i][0] + counts[i]
-                        < self.routes[best][0] + counts[best]):
+            for i in range(len(counts)):
+                if (self.routes[i][0] + counts[i] * self.spacings[i]
+                        < self.routes[best][0]
+                        + counts[best] * self.spacings[best]):
                     best = i
-            counts[best] += 1                    # ← after inner loop
+            counts[best] += 1
         return counts
 
     def total_turns(self) -> int:
@@ -25,8 +41,10 @@ class Scheduler:
         for i in range(len(counts)):
             if counts[i] == 0:
                 continue
-            if self.routes[i][0] + counts[i] - 1 > maximum:
-                maximum = self.routes[i][0] + counts[i] - 1
+            value = (self.routes[i][0]
+                     + (counts[i] - 1) * self.spacings[i])
+            if value > maximum:
+                maximum = value
         return maximum
 
     def assignments(self) -> list[int]:
@@ -55,8 +73,7 @@ class Simulation:
 
         self.occupied_counts: dict[str, int] = {}
 
-        routes_data = [(len(p) - 1, p) for p in self.paths]
-        scheduler = Scheduler(routes_data, nb_drones)
+        scheduler = Scheduler(self.routes, nb_drones, self.graph)
 
         self.assignments = scheduler.assignments()
 
