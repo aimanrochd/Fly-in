@@ -68,32 +68,33 @@ class Simulation:
     def play_turn(self) -> list[str]:
         turn_moves = []
 
-        # 1. MOVE ACTIVE DRONES (Front-to-back to prevent crashing)
         self.active_drones.sort(key=lambda d: d.path_index, reverse=True)
 
         for drone in self.active_drones[:]:
-            current_zone = drone.location
-            next_zone = drone.path[drone.path_index + 1]
+            if not drone.in_transit:
+                next_name = drone.path[drone.path_index + 1]
+                if not self._can_enter_zone(next_name):
+                    continue
+                self.occupied_counts[drone.location] = \
+                    self.occupied_counts.get(drone.location, 0) - 1
+                self.occupied_counts[next_name] = \
+                    self.occupied_counts.get(next_name, 0) + 1
+                conn = self.graph.connection_between(drone.location, next_name)
+                link = f"{conn.zone_a}-{conn.zone_b}"
+                drone.depart(self.graph.zones[next_name].entry_cost, link)
 
-            if self._can_enter_zone(next_zone):
-                if current_zone in self.occupied_counts:
-                    self.occupied_counts[current_zone] -= 1
-                
-                drone.move()
-                
-                self.occupied_counts[drone.location] = self.occupied_counts.get(drone.location, 0) + 1
+            landed = drone.tick()
+            if landed:
                 turn_moves.append(f"{drone.drone_name()}-{drone.location}")
-
                 if drone.is_finished():
                     self.active_drones.remove(drone)
                     self.finished_drones.append(drone)
+            else:
+                turn_moves.append(f"{drone.drone_name()}-{drone.transit_link}")
             
-        # 2. SPAWN NEW DRONES
-        # We try to launch as many drones as possible this turn, IF their path is clear
         drones_launched_this_turn = 0
         
         for _ in range(self.drones_to_spawn):
-            # Look up which path this specific drone is supposed to take
             assigned_path_index = self.assignments[self.next_drone_id - 1]
             path_to_use = self.paths[assigned_path_index]
             
@@ -101,18 +102,24 @@ class Simulation:
             
             if self._can_enter_zone(first_zone_after_hub):
                 new_drone = Drone(self.next_drone_id, path_to_use)
-                new_drone.move()
-                
-                self.occupied_counts[new_drone.location] = self.occupied_counts.get(new_drone.location, 0) + 1
+                self.occupied_counts[first_zone_after_hub] = \
+                    self.occupied_counts.get(first_zone_after_hub, 0) + 1
+                conn = self.graph.connection_between(
+                    new_drone.location, first_zone_after_hub)
+                link = f"{conn.zone_a}-{conn.zone_b}"
+                new_drone.depart(
+                    self.graph.zones[first_zone_after_hub].entry_cost, link)
+                landed = new_drone.tick()
                 self.active_drones.append(new_drone)
-                turn_moves.append(f"{new_drone.drone_name()}-{new_drone.location}")
-                
+                if landed:
+                    turn_moves.append(
+                        f"{new_drone.drone_name()}-{new_drone.location}")
+                else:
+                    turn_moves.append(
+                        f"{new_drone.drone_name()}-{new_drone.transit_link}")
                 self.drones_to_spawn -= 1
                 self.next_drone_id += 1
-                drones_launched_this_turn += 1
             else:
-                # If the drone at the front of the line can't spawn because of traffic, 
-                # we stop spawning for this turn to maintain the correct order.
                 break
         
         return turn_moves

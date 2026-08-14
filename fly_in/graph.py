@@ -74,3 +74,10 @@ class Graph:
 
     def neighbours(self, name: str) -> list[tuple[str, Connection]]:
         return self._adjacency[name]
+
+    def connection_between(self, a: str, b: str) -> Connection | None:
+        """Return the connection joining two zones, or None."""
+        for neighbour, connection in self.neighbours(a):
+            if neighbour == b:
+                return connection
+        return None
