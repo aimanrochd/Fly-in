@@ -64,14 +64,9 @@ class Simulation:
         self.assignments = scheduler.assignments()
 
     def _can_enter_zone(self, zone_name: str) -> bool:
-        """Checks if a zone has room for another drone."""
         zone_node = self.graph.zones[zone_name]
-        
-        if zone_node.is_end:
-            return True
-            
         current_occupants = self.occupied_counts.get(zone_name, 0)
-        return current_occupants < zone_node.max_drones
+        return current_occupants < zone_node.capacity
 
     def play_turn(self) -> list[str]:
         turn_moves = []
