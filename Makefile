@@ -1,10 +1,10 @@
 PY ?= python3
-MAP ?= maps/easy_linear.txt
+MAP ?= maps/example.txt
 
 .PHONY: install run debug clean lint lint-strict
 
 install:
-	$(PY) -m pip install -r requirements.txt
+	uv sync
 
 run:
 	$(PY) main.py $(MAP)

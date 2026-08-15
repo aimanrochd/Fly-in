@@ -55,10 +55,11 @@ class Scheduler:
                 result.append(i)
         return result
 
+
 class Simulation:
     def __init__(self, nb_drones: int,
-             routes: list[tuple[int, list[str]]],
-             graph: Graph) -> None:
+                 routes: list[tuple[int, list[str]]],
+                 graph: Graph) -> None:
 
         self.nb_drones = nb_drones
         self.routes = routes
@@ -67,7 +68,6 @@ class Simulation:
 
         self.active_drones: list[Drone] = []
         self.finished_drones: list[Drone] = []
-
 
         self.occupied_counts: dict[str, int] = {}
 
@@ -112,8 +112,7 @@ class Simulation:
                     self.finished_drones.append(drone)
             else:
                 turn_moves.append(f"{drone.drone_name()}-{drone.transit_link}")
-            
-        
+
         blocked_routes: set[int] = set()
         remaining: list[tuple[int, int]] = []
         for drone_id, route_index in self.pending:
@@ -145,8 +144,8 @@ class Simulation:
                     f"{new_drone.drone_name()}-{new_drone.transit_link}")
             blocked_routes.add(route_index)
         self.pending = remaining
-        
+
         return turn_moves
-    
+
     def is_complete(self) -> bool:
         return len(self.finished_drones) == self.nb_drones

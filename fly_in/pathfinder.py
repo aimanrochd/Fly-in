@@ -36,8 +36,9 @@ class PathFinder:
                     self.graph.zones[neighbour].entry_cost
                 new_priority = -neg_priority + (
                     1 if zone.zone_type == ZoneType.PRIORITY else 0)
-                if (new_cost, -new_priority) < (cost.get(neighbour, float('inf')),
-                                                -priorities.get(neighbour, 0)):
+                current = (cost.get(neighbour, float('inf')),
+                           -priorities.get(neighbour, 0))
+                if (new_cost, -new_priority) < current:
                     cost[neighbour] = new_cost
                     priorities[neighbour] = new_priority
                     previous[neighbour] = name
