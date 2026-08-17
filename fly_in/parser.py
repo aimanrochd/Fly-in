@@ -1,3 +1,5 @@
+"""Parser: turn a map file into a validated Graph plus a drone count."""
+
 from fly_in.errors import ParseError
 from fly_in.graph import Graph
 from fly_in.zone import Zone, ZoneType
@@ -5,9 +7,35 @@ from fly_in.connection import Connection
 
 
 class Parser:
-    """Reads the Fly-in map format and constructs a Graph."""
+    """Reads the Fly-in map format and constructs a Graph.
+
+    The file is read top to bottom in a single pass, which enforces the
+    rule that connections may only link previously defined zones. This
+    class validates what a single line can tell you — field counts,
+    integer coordinates, bracket matching, key=value shape, dashes in
+    names. Graph validates what only the whole collection can tell you.
+
+    Every failure raises ParseError carrying a line number, so main can
+    catch one exception type and no traceback reaches the user.
+    """
 
     def _positive_int(self, value: str, field: str, index: int) -> int:
+        """Convert a metadata value to a strictly positive integer.
+
+        Shared by nb_drones, max_drones and max_link_capacity, which all
+        have the same rule, so the message stays consistent across them.
+
+        Args:
+            value: The raw string from the map file.
+            field: Field name, used in the error message.
+            index: Source line number, for error reporting.
+
+        Returns:
+            The parsed integer.
+
+        Raises:
+            ParseError: If the value is not an integer, or not positive.
+        """
         try:
             result = int(value)
         except ValueError:
@@ -17,6 +45,24 @@ class Parser:
         return result
 
     def parse_file(self, path: str) -> tuple[int, Graph]:
+        """Read a map file and build the graph it describes.
+
+        Comments are stripped first, so the rest of the parsing never
+        sees them. Each remaining line is classified by the tag before
+        its colon and handled by the matching branch. Zone and
+        connection objects are created and handed to the graph, which
+        applies the collection-level rules.
+
+        Args:
+            path: Path to the map file.
+
+        Returns:
+            A tuple of the drone count and the fully built graph.
+
+        Raises:
+            ParseError: If the file cannot be read, or on any malformed
+                line, invalid metadata, or graph-level rule violation.
+        """
         try:
             with open(path, 'r') as map:
                 graph = Graph()
@@ -112,11 +158,26 @@ class Parser:
 
     def _split_metadata(self, text: str, count: int,
                         index: int) -> tuple[str, str]:
-        """Split a line body into its first `count` fields and its metadata.
+        """Split a line body into its leading fields and its metadata.
 
-        The fields come first, so anything left after them is the metadata
-        block and must be written '[key=value ...]'. Brackets inside a zone
-        name are harmless: the name is simply the first field.
+        The fields come first, so whatever follows them is the metadata
+        block and must be written '[key=value ...]'. Splitting on field
+        count rather than on the bracket means a bracket inside a zone
+        name is harmless: the name is simply the first field.
+
+        Args:
+            text: Everything after the line's tag and colon.
+            count: How many fields precede the metadata — three for a
+                zone, one for a connection.
+            index: Source line number, for error reporting.
+
+        Returns:
+            A tuple of the joined fields and the metadata body without
+            its brackets.
+
+        Raises:
+            ParseError: If the trailing text is not a single, closed
+                '[...]' group.
         """
         parts = text.split(None, count)
         head = " ".join(parts[:count])
@@ -136,6 +197,24 @@ class Parser:
 
     def _parse_zone_fields(
             self, head: str, index: int) -> tuple[str, int, int]:
+        """Parse a zone's name and its two integer coordinates.
+
+        The field count is checked before unpacking, so a malformed line
+        produces a clear message rather than an unpacking error. Dashes
+        are rejected in names because connections use '-' as their
+        separator, which would otherwise make 'a-b-c' ambiguous.
+
+        Args:
+            head: The fields before any metadata, e.g. 'roof1 3 4'.
+            index: Source line number, for error reporting.
+
+        Returns:
+            A tuple of the name and the x and y coordinates.
+
+        Raises:
+            ParseError: On the wrong field count, a dash in the name, or
+                non-integer coordinates.
+        """
         fields = head.split()
         if len(fields) != 3:
             raise ParseError(
@@ -155,6 +234,24 @@ class Parser:
         return zone, x, y
 
     def _parse_metadata(self, body: str, index: int) -> dict[str, str]:
+        """Parse a metadata body into key/value pairs.
+
+        A dict because the subject allows the tags in any order. Values
+        stay strings: converting max_drones to a number needs to know
+        that it is numeric, which is the caller's knowledge, not this
+        function's.
+
+        Args:
+            body: The metadata block without its brackets.
+            index: Source line number, for error reporting.
+
+        Returns:
+            The parsed tags. Empty when there was no metadata.
+
+        Raises:
+            ParseError: On a token with no '=', an empty key or value, or
+                the same key twice.
+        """
         metadata: dict[str, str] = {}
         tokens = body.split()
         for token in tokens:
@@ -171,6 +268,23 @@ class Parser:
         return metadata
 
     def _parse_connection_head(self, head: str, index: int) -> tuple[str, str]:
+        """Split a connection head into its two zone names.
+
+        Because zone names may not contain dashes, a single '-' splits
+        the pair unambiguously. A second dash means more than two names
+        were given.
+
+        Args:
+            head: The text before any metadata, e.g. 'corridorA-tunnelB'.
+            index: Source line number, for error reporting.
+
+        Returns:
+            The two zone names.
+
+        Raises:
+            ParseError: If there is no dash, either side is empty, or
+                more than one dash is present.
+        """
         if '-' not in head:
             raise ParseError("there is no '-' in the connection", index)
         if head.startswith('-'):

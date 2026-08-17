@@ -9,6 +9,15 @@ from fly_in.render import Renderer
 
 
 def main() -> int:
+    """Parse the map given on the command line and simulate the fleet.
+
+    Movement lines go to stdout in the format the subject specifies.
+    The turn count and any error go to stderr, so the output can be
+    piped or diffed without interference.
+
+    Returns:
+        Process exit code: 0 on success, 1 on any failure.
+    """
     if len(sys.argv) != 2:
         print(f"usage: {sys.argv[0]} <map_file>", file=sys.stderr)
         return 1

@@ -19,11 +19,24 @@ RESET = "\033[0m"
 
 
 class Renderer:
+    """Formats a turn's moves with the colors from the map file."""
     def __init__(self, graph: Graph) -> None:
+        """Store the graph and detect whether output is a terminal."""
         self.graph = graph
         self.use_color = sys.stdout.isatty()
 
     def render(self, moves: list[str]) -> str:
+        """Build one output line from a turn's moves.
+
+        Colors are applied only when stdout is a terminal, so piped
+        output stays plain and parseable.
+
+        Args:
+            moves: Move tokens, e.g. 'D1-corridorA'.
+
+        Returns:
+            The moves joined by spaces, colored where applicable.
+        """
         result: list[str] = []
         for move in moves:
             drone, _, destination = move.partition('-')

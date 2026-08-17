@@ -1,17 +1,21 @@
+"""Scheduler and Simulation: allocate drones to routes and run the turns."""
+
 from fly_in.drone import Drone
 from fly_in.graph import Graph
 
 
 class Scheduler:
+    """Decides how many drones travel on each route."""
     def __init__(self, routes: list[tuple[int, list[str]]],
                  nb_drones: int, graph: Graph) -> None:
+        """Store the routes and precompute each one's spacing."""
         self.routes = routes
         self.nb_drones = nb_drones
         self.graph = graph
         self.spacings = [self._spacing(path) for _, path in self.routes]
 
     def _spacing(self, path: list[str]) -> int:
-        """Turns between consecutive drones on this route.
+        """Return the turns between consecutive drones on this route.
 
         A drone reserves its destination for the whole transit, so the
         route's throughput is limited by its most expensive zone.
@@ -24,6 +28,11 @@ class Scheduler:
         return worst
 
     def distribute(self) -> list[int]:
+        """Assign each drone to the route where it delays least.
+
+        Returns:
+            The number of drones per route, index-aligned with routes.
+        """
         counts = [0] * len(self.routes)
         for _ in range(self.nb_drones):
             best = 0
@@ -36,6 +45,7 @@ class Scheduler:
         return counts
 
     def total_turns(self) -> int:
+        """Return the turn the last drone is predicted to arrive."""
         counts = self.distribute()
         maximum = 0
         for i in range(len(counts)):
@@ -48,6 +58,7 @@ class Scheduler:
         return maximum
 
     def assignments(self) -> list[int]:
+        """Return the route index for each drone, in drone order."""
         counts = self.distribute()
         result: list[int] = []
         for i in range(len(counts)):
@@ -57,9 +68,11 @@ class Scheduler:
 
 
 class Simulation:
+    """Runs the turn-by-turn movement of the fleet."""
     def __init__(self, nb_drones: int,
                  routes: list[tuple[int, list[str]]],
                  graph: Graph) -> None:
+        """Build the drone queue from the scheduler's assignments."""
 
         self.nb_drones = nb_drones
         self.routes = routes
@@ -77,12 +90,29 @@ class Simulation:
         self.pending = [(i + 1, r) for i, r in enumerate(assignments)]
 
     def _can_enter_zone(self, zone_name: str) -> bool:
+        """Return True if the zone has room for another drone.
+
+        Uses Zone.capacity rather than max_drones, so the start and end
+        hubs keep their exemption from capacity limits.
+        """
         zone_node = self.graph.zones[zone_name]
         current_occupants = self.occupied_counts.get(zone_name, 0)
         return current_occupants < zone_node.capacity
 
     def play_turn(self) -> list[str]:
+        """Advance every drone by one turn.
 
+        Active drones are processed furthest-along first, so a leading
+        drone frees its zone before the one behind checks for room. A
+        departing drone reserves its destination for the whole transit,
+        which is why two drones can never be forced to land in a full
+        zone. New drones then launch, at most one per route per turn.
+
+        Returns:
+            The move tokens for this turn. Stationary drones are
+            omitted, and a drone still crossing shows its connection
+            name instead of a zone.
+        """
         turn_moves = []
         link_usage: dict[tuple[str, str], int] = {}
 
@@ -148,4 +178,5 @@ class Simulation:
         return turn_moves
 
     def is_complete(self) -> bool:
+        """Return True once every drone has reached the end hub."""
         return len(self.finished_drones) == self.nb_drones

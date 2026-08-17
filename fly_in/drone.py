@@ -2,6 +2,20 @@
 
 
 class Drone:
+    """A single drone travelling along an assigned route.
+
+    Movement is split into two events because entering a restricted
+    zone takes two turns: depart() starts the crossing and tick()
+    counts it down, so a drone can sit on a connection between zones.
+
+    Attributes:
+        drone_id: Unique identifier, used to build the output label.
+        path: The assigned route, fixed once the drone is created.
+        path_index: How far along the path the drone has landed.
+        location: The zone the drone is currently in.
+        arriving_in: Turns left before landing; 0 means not moving.
+        transit_link: Name of the connection being crossed, or None.
+    """
     def __init__(self, drone_id: int, path: list[str]) -> None:
         self.drone_id = drone_id
         self.path = path
@@ -11,19 +25,36 @@ class Drone:
         self.transit_link: str | None = None
 
     def drone_name(self) -> str:
+        """Return the output label for this drone, e.g. 'D1'."""
         return f"D{self.drone_id}"
 
     @property
     def in_transit(self) -> bool:
+        """Whether the drone is currently on a connection between zones."""
         return self.arriving_in > 0
 
     def depart(self, turns: int, link_name: str) -> None:
-        """Begin moving toward the next zone on the path."""
+        """Begin crossing toward the next zone on the path.
+
+        Args:
+            turns: Entry cost of the destination zone — 1 for normal
+                and priority zones, 2 for restricted ones.
+            link_name: Name of the connection being crossed, shown in
+                the output while the drone is still in transit.
+        """
         self.arriving_in = turns
         self.transit_link = link_name
 
     def tick(self) -> bool:
-        """Advance one turn of travel. True if the drone landed."""
+        """Advance one turn of the current crossing.
+
+        A one-turn crossing lands immediately. A two-turn crossing
+        leaves the drone on the connection for one turn first.
+
+        Returns:
+            True if the drone landed in its destination zone this turn,
+            False if it is still crossing.
+        """
         self.arriving_in -= 1
         if self.arriving_in > 0:
             return False
@@ -33,4 +64,5 @@ class Drone:
         return True
 
     def is_finished(self) -> bool:
+        """True once the drone has landed on the last zone of its path."""
         return self.path_index == len(self.path) - 1
