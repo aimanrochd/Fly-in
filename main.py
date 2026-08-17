@@ -6,6 +6,7 @@ from fly_in.errors import ParseError
 from fly_in.parser import parse_file
 from fly_in.pathfinder import PathFinder
 from fly_in.scheduler import Simulation
+from fly_in.render import Renderer
 
 
 def main() -> int:
@@ -25,6 +26,7 @@ def main() -> int:
         return 1
 
     sim = Simulation(drones, routes, graph)
+    renderer = Renderer(graph)
     turns = 0
     while not sim.is_complete():
         moves = sim.play_turn()
@@ -33,6 +35,7 @@ def main() -> int:
                   file=sys.stderr)
             return 1
         turns += 1
+        print(renderer.render(moves))
         print(' '.join(moves))
 
     print(f"turns: {turns}", file=sys.stderr)
