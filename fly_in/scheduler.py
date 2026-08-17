@@ -172,7 +172,6 @@ class Simulation:
             else:
                 turn_moves.append(
                     f"{new_drone.drone_name()}-{new_drone.transit_link}")
-            #blocked_routes.add(route_index)
         self.pending = remaining
 
         return turn_moves
