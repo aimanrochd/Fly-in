@@ -1,9 +1,8 @@
 """Entry point: parse a map file and run the drone simulation."""
 
 import sys
-
+from fly_in.parser import Parser
 from fly_in.errors import ParseError
-from fly_in.parser import parse_file
 from fly_in.pathfinder import PathFinder
 from fly_in.scheduler import Simulation
 from fly_in.render import Renderer
@@ -15,7 +14,7 @@ def main() -> int:
         return 1
 
     try:
-        drones, graph = parse_file(sys.argv[1])
+        drones, graph = Parser().parse_file(sys.argv[1])
     except ParseError as err:
         print(err, file=sys.stderr)
         return 1
@@ -36,7 +35,6 @@ def main() -> int:
             return 1
         turns += 1
         print(renderer.render(moves))
-        print(' '.join(moves))
 
     print(f"turns: {turns}", file=sys.stderr)
     return 0

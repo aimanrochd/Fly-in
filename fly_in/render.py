@@ -22,7 +22,7 @@ class Renderer:
     def __init__(self, graph: Graph) -> None:
         self.graph = graph
         self.use_color = sys.stdout.isatty()
-        
+
     def render(self, moves: list[str]) -> str:
         result: list[str] = []
         for move in moves:
