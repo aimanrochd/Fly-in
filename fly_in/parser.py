@@ -99,8 +99,8 @@ class Parser:
                         nb_drones = self._positive_int(
                             after_content, "nb_drones", index)
                     elif tag in ("start_hub", "end_hub", "hub"):
-                        is_start = (tag == "start_hub")
-                        is_end = (tag == "end_hub")
+                        is_start = True if tag == "start_hub" else False
+                        is_end = True if tag == "end_hub" else False
 
                         first, second = self._split_metadata(
                             after_content, 3, index)

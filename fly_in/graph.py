@@ -57,7 +57,7 @@ class Graph:
         """Find a defined zone that differs only by stray characters.
 
         Used to suggest a correction when a connection references a
-        name that does not exist, e.g. 'ai)man' for 'aiman'.
+        name that does not exist, e.g. 'hu[b' for 'hub'.
 
         Args:
             name: The undefined name from the map file.
