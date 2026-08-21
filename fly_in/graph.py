@@ -42,7 +42,7 @@ class Graph:
                 hub.
         """
         if zone.name in self.zones:
-            raise ParseError("duplicate name", index)
+            raise ParseError(f"duplicate zone name {zone.name!r}", index)
         if zone.is_start:
             if self._start_name is not None:
                 raise ParseError("duplicate 'start_hub:' declaration", index)
@@ -97,7 +97,9 @@ class Graph:
                 raise ParseError(
                     f"{zone_name!r} is not a defined zone{hint}", index)
         if connection.key in self._connection_keys:
-            raise ParseError("duplicate key", index)
+            raise ParseError(
+                f"connection {connection.zone_a}-{connection.zone_b} "
+                f"was already declared", index)
         self.connections.append(connection)
         self._connection_keys.add(connection.key)
 

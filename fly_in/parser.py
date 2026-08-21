@@ -39,9 +39,11 @@ class Parser:
         try:
             result = int(value)
         except ValueError:
-            raise ParseError(f"{value} in the {field} is a bad value", index)
+            raise ParseError(
+                f"{field} must be a positive integer, got {value!r}", index)
         if result <= 0:
-            raise ParseError(f"the value of {result} is a bad value", index)
+            raise ParseError(
+                f"{field} must be a positive integer, got {result}", index)
         return result
 
     def parse_file(self, path: str) -> tuple[int, Graph]:
@@ -71,11 +73,13 @@ class Parser:
                 first_content_line = True
                 for index, line in enumerate(lines, 1):
                     line = line.split('#')[0].rstrip()
-                    if not line or not line.strip():
+                    if not line:
                         continue
 
                     if ':' not in line:
-                        raise ParseError("unrecognised line", index)
+                        raise ParseError(
+                            f"missing ':' after the line tag, got {line!r}",
+                            index)
 
                     before, sep, after = line.partition(':')
 
@@ -106,7 +110,8 @@ class Parser:
                         unknown = set(metadata) - allowed
                         if unknown:
                             raise ParseError(
-                                f"unknown metadata key(s): {unknown}", index)
+                                f"unknown metadata key(s): "
+                                f"{', '.join(unknown)}", index)
 
                         if is_start or is_end:
                             if 'max_drones' in metadata:
@@ -136,7 +141,8 @@ class Parser:
                         unknown = set(metadata) - allowed
                         if unknown:
                             raise ParseError(
-                                f"unknown metadata key(s): {unknown}", index)
+                                f"unknown metadata key(s): "
+                                f"{', '.join(unknown)}", index)
                         max_link_capacity = self._positive_int(
                             metadata.get('max_link_capacity', '1'),
                             "max_link_capacity", index)
@@ -146,12 +152,15 @@ class Parser:
                             zone_a, zone_b, max_link_capacity)
                         graph.add_connection(connection, index)
                     else:
-                        raise ParseError("unrecognised line", index)
+                        raise ParseError(
+                            f"unknown line tag {tag!r} — expected one of "
+                            f"nb_drones, start_hub, end_hub, hub, connection",
+                            index)
                     first_content_line = False
             graph.validate()
             graph.build_adjacency()
             if nb_drones is None:
-                raise ParseError("there is no nb_drones")
+                raise ParseError("missing 'nb_drones:' declaration")
             return nb_drones, graph
         except OSError as err:
             raise ParseError(f"cannot read file {path!r}: {err}") from err
@@ -230,7 +239,9 @@ class Parser:
             x = int(x_raw)
             y = int(y_raw)
         except ValueError:
-            raise ParseError("x or y is not a integer", index)
+            raise ParseError(
+                f"zone coordinates must be integers, got "
+                f"{x_raw!r} {y_raw!r}", index)
         return zone, x, y
 
     def _parse_metadata(self, body: str, index: int) -> dict[str, str]:
@@ -257,13 +268,18 @@ class Parser:
         for token in tokens:
             key, sep, value = token.partition('=')
             if sep == "":
-                raise ParseError("there was no = at all", index)
+                raise ParseError(
+                    f"metadata tag {token!r} must be written 'key=value'",
+                    index)
             if key == "":
-                raise ParseError("there is no key", index)
+                raise ParseError(
+                    f"metadata tag {token!r} has an empty key", index)
             if value == "":
-                raise ParseError("there is no value", index)
+                raise ParseError(
+                    f"metadata tag {token!r} has an empty value", index)
             if key in metadata:
-                raise ParseError("key already in metadata", index)
+                raise ParseError(
+                    f"metadata key {key!r} given more than once", index)
             metadata[key] = value
         return metadata
 
@@ -286,12 +302,18 @@ class Parser:
                 more than one dash is present.
         """
         if '-' not in head:
-            raise ParseError("there is no '-' in the connection", index)
+            raise ParseError(
+                f"expected '<zone1>-<zone2>', got {head!r}", index)
         if head.startswith('-'):
-            raise ParseError("the connection starts with '-'", index)
+            raise ParseError(
+                f"connection is missing its first zone name, got {head!r}",
+                index)
         if head.endswith('-'):
-            raise ParseError("the connection ends with '-'", index)
+            raise ParseError(
+                f"connection is missing its second zone name, got {head!r}",
+                index)
         before, sep, after = head.partition('-')
-        if '-' in before or '-' in after:
-            raise ParseError("there is more than one '-'", index)
+        if '-' in after:
+            raise ParseError(
+                f"expected exactly two zone names, got {head!r}", index)
         return before, after

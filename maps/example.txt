@@ -1,7 +1,7 @@
 # The example map from the subject
 nb_drones: 5
 
-start_hub: hub 0 0 [color=green]
+START_HUB: hub 0 0 [color=green]
 end_hub: goal 10 10 [color=yellow]
 hub: roof1 3 4 [zone=restricted color=red]
 hub: roof2 6 2 [zone=normal color=blue]
