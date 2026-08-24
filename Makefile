@@ -1,5 +1,5 @@
 PY ?= python3
-MAP ?= maps/example.txt
+MAP ?= maps/challenger/01_the_impossible_dream.txt
 
 .PHONY: install run debug clean lint lint-strict
 
