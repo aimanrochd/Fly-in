@@ -119,7 +119,7 @@ class Simulation:
         self.active_drones.sort(key=lambda d: d.path_index, reverse=True)
 
         for drone in self.active_drones[:]:
-            if not drone.in_transit:
+            if not drone.on_link:
                 next_name = drone.path[drone.path_index + 1]
                 if not self._can_enter_zone(next_name):
                     continue
@@ -132,9 +132,9 @@ class Simulation:
                     self.occupied_counts.get(next_name, 0) + 1
                 link_usage[conn.key] = link_usage.get(conn.key, 0) + 1
                 link = f"{conn.zone_a}-{conn.zone_b}"
-                drone.depart(self.graph.zones[next_name].entry_cost, link)
+                drone.start_moving(self.graph.zones[next_name].entry_cost, link)
 
-            landed = drone.tick()
+            landed = drone.start_crossing()
             if landed:
                 turn_moves.append(f"{drone.drone_name()}-{drone.location}")
                 if drone.is_finished():
@@ -163,8 +163,8 @@ class Simulation:
             self.occupied_counts[first_zone] = \
                 self.occupied_counts.get(first_zone, 0) + 1
             link = f"{conn.zone_a}-{conn.zone_b}"
-            new_drone.depart(self.graph.zones[first_zone].entry_cost, link)
-            landed = new_drone.tick()
+            new_drone.start_moving(self.graph.zones[first_zone].entry_cost, link)
+            landed = new_drone.start_crossing()
             self.active_drones.append(new_drone)
             if landed:
                 turn_moves.append(

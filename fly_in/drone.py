@@ -5,7 +5,7 @@ class Drone:
     """A single drone travelling along an assigned route.
 
     Movement is split into two events because entering a restricted
-    zone takes two turns: depart() starts the crossing and tick()
+    zone takes two turns: start_moving() starts the crossing and start_crossing()
     counts it down, so a drone can sit on a connection between zones.
 
     Attributes:
@@ -29,11 +29,11 @@ class Drone:
         return f"D{self.drone_id}"
 
     @property
-    def in_transit(self) -> bool:
+    def on_link(self) -> bool:
         """Whether the drone is currently on a connection between zones."""
         return self.arriving_in > 0
 
-    def depart(self, turns: int, link_name: str) -> None:
+    def start_moving(self, turns: int, link_name: str) -> None:
         """Begin crossing toward the next zone on the path.
 
         Args:
@@ -45,7 +45,7 @@ class Drone:
         self.arriving_in = turns
         self.transit_link = link_name
 
-    def tick(self) -> bool:
+    def start_crossing(self) -> bool:
         """Advance one turn of the current crossing.
 
         A one-turn crossing lands immediately. A two-turn crossing
