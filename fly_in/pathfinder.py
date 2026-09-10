@@ -1,4 +1,4 @@
-"""PathFinder: shortest routes and disjoint route extraction."""
+"""PathFinder: shortest routes and capacity-aware multi-route extraction."""
 
 import heapq
 from fly_in.graph import Graph
@@ -9,25 +9,32 @@ class PathFinder:
     """Finds routes through the zone network.
 
     Answers two questions: the cheapest route for a single drone, and a
-    set of routes that share no zones. The second exists because zones
-    hold a limited number of drones, so a fleet queuing along one path
-    finishes far later than that path's length suggests.
+    set of routes usable in parallel by a whole fleet. The second exists
+    because zones and connections hold a limited number of drones, so a
+    fleet queuing along one path finishes far later than that path's
+    length suggests.
     """
     def __init__(self, graph: Graph) -> None:
         self.graph = graph
 
     def shortest_path(
-        self, excluded: set[str] | None = None
+        self,
+        zone_capacity: dict[str, float] | None = None,
+        link_capacity: dict[tuple[str, str], int] | None = None,
     ) -> tuple[int, list[str]] | None:
         """Find the cheapest route from the start hub to the end hub.
 
         Args:
-            excluded: Zones to treat as if they did not exist.
+            zone_capacity: Remaining capacity per zone name. A zone at
+                0 is treated as unusable. Omit for an unconstrained
+                search.
+            link_capacity: Remaining capacity per connection key. A
+                connection at 0 is treated as unusable. Omit for an
+                unconstrained search.
 
         Returns:
             The total cost and the route, or None if unreachable.
         """
-        excluded = excluded or set()
         start = self.graph.start.name
         end = self.graph.end.name
         cost: dict[str, int] = {start: 0}
@@ -43,14 +50,17 @@ class PathFinder:
             visited.add(name)
             if name == end:
                 return current_cost, self._build_path(previous, start, end)
-            neighbours = self.graph.neighbours(name)
-            for neighbour, _ in neighbours:
-                if self.graph.zones[neighbour].is_blocked \
-                        or neighbour in excluded:
-                    continue
+            for neighbour, connection in self.graph.neighbours(name):
                 zone = self.graph.zones[neighbour]
-                new_cost = current_cost + \
-                    self.graph.zones[neighbour].entry_cost
+                if zone.is_blocked:
+                    continue
+                if zone_capacity is not None \
+                        and zone_capacity.get(neighbour, 0) <= 0:
+                    continue
+                if link_capacity is not None \
+                        and link_capacity.get(connection.key, 0) <= 0:
+                    continue
+                new_cost = current_cost + zone.entry_cost
                 new_priority = -neg_priority + (
                     1 if zone.zone_type == ZoneType.PRIORITY else 0)
                 current = (cost.get(neighbour, float('inf')),
@@ -73,21 +83,44 @@ class PathFinder:
         path.append(current)
         return path[::-1]
 
-    def disjoint_paths(self) -> list[tuple[int, list[str]]]:
-        """Extract routes that share no intermediate zones.
+    def find_routes(
+        self, max_routes: int | None = None
+    ) -> list[tuple[int, list[str]]]:
+        """Enumerate routes from start to end, respecting capacity.
+
+        Repeatedly takes the cheapest remaining route, then consumes
+        one unit of capacity from every zone and connection it used.
+        A zone or connection only stops being usable once its capacity
+        is exhausted, so two routes are free to share a zone (e.g. a
+        junction with max_drones=2) as long as it has room for both —
+        this surfaces overlapping routes, not just fully disjoint ones.
+
+        Args:
+            max_routes: Stop once this many routes are found (e.g. the
+                drone count — there's no use for more routes than
+                drones). Omit to search until capacity runs out.
 
         Returns:
-            Pairs of (cost, route), shortest first.
+            Pairs of (cost, route), cheapest first.
         """
-        result: list[tuple[int, list[str]]] = []
-        excluded: set[str] = set()
-        while True:
-            result_pair = self.shortest_path(excluded)
-            if result_pair is None:
+        zone_capacity: dict[str, float] = {
+            name: zone.capacity for name, zone in self.graph.zones.items()
+        }
+        link_capacity: dict[tuple[str, str], int] = {
+            connection.key: connection.max_link_capacity
+            for connection in self.graph.connections
+        }
+
+        routes: list[tuple[int, list[str]]] = []
+        while max_routes is None or len(routes) < max_routes:
+            found = self.shortest_path(zone_capacity, link_capacity)
+            if found is None:
                 break
-            cost, path = result_pair
-            result.append((cost, path))
-            excluded.update(path[1:-1])
-            if not path[1:-1]:
-                break
-        return result
+            cost, path = found
+            routes.append((cost, path))
+            for name in path[1:-1]:
+                zone_capacity[name] -= 1
+            for zone_a, zone_b in zip(path, path[1:]):
+                key = self.graph.connection_between(zone_a, zone_b).key
+                link_capacity[key] -= 1
+        return routes

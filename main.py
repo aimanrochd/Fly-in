@@ -28,7 +28,7 @@ def main() -> int:
         print(err, file=sys.stderr)
         return 1
 
-    routes = PathFinder(graph).disjoint_paths()
+    routes = PathFinder(graph).find_routes(max_routes=drones)
     if not routes:
         print("no route from start to end", file=sys.stderr)
         return 1
