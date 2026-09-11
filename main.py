@@ -28,12 +28,12 @@ def main() -> int:
         print(err, file=sys.stderr)
         return 1
 
-    routes = PathFinder(graph).find_routes(max_routes=drones)
-    if not routes:
+    paths = PathFinder(graph).find_paths(max_paths=drones)
+    if not paths:
         print("no route from start to end", file=sys.stderr)
         return 1
 
-    sim = Simulation(drones, routes, graph)
+    sim = Simulation(drones, paths, graph)
     renderer = Renderer(graph)
     turns = 0
     while not sim.is_complete():

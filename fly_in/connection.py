@@ -41,11 +41,10 @@ class Connection:
         if name == self.zone_b:
             return self.zone_a
         raise ValueError(
-            f"{name!r} is not an endpoint of connection "
+            f"{name} is not an endpoint of connection "
             f"{self.zone_a}-{self.zone_b}"
         )
 
-    @property
     def key(self) -> tuple[str, str]:
         """Order-independent identity for duplicate detection.
 

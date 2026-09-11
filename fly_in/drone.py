@@ -5,8 +5,9 @@ class Drone:
     """A single drone travelling along an assigned route.
 
     Movement is split into two events because entering a restricted
-    zone takes two turns: start_moving() starts the crossing and start_crossing()
-    counts it down, so a drone can sit on a connection between zones.
+    zone takes two turns: start_moving() starts the crossing and
+    start_crossing() counts it down, so a drone can sit on a
+    connection between zones.
 
     Attributes:
         drone_id: Unique identifier, used to build the output label.
@@ -28,7 +29,6 @@ class Drone:
         """Return the output label for this drone, e.g. 'D1'."""
         return f"D{self.drone_id}"
 
-    @property
     def on_link(self) -> bool:
         """Whether the drone is currently on a connection between zones."""
         return self.arriving_in > 0

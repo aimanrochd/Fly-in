@@ -40,7 +40,7 @@ class Parser:
             result = int(value)
         except ValueError:
             raise ParseError(
-                f"{field} must be a positive integer, got {value!r}", index)
+                f"{field} must be a positive integer, got {value}", index)
         if result <= 0:
             raise ParseError(
                 f"{field} must be a positive integer, got {result}", index)
@@ -78,15 +78,20 @@ class Parser:
 
                     if ':' not in line:
                         raise ParseError(
-                            f"missing ':' after the line tag, got {line!r}",
+                            f"missing ':' after the line tag, got {line}",
                             index)
 
                     before, sep, after = line.partition(':')
-
                     if not after.startswith(' '):
                         raise ParseError(
                             f"missing space after colon in '{before}:'", index
                         )
+
+                    if before != before.rstrip():
+                        raise ParseError(
+                            f"unexpected space before ':' in {before + sep} — write "
+                            f"'{before.rstrip()}:' with no space before the colon",
+                            index)
 
                     tag = before.lower().strip()
                     after_content = after.strip()
@@ -124,7 +129,7 @@ class Parser:
                             zone_type = ZoneType(raw_type)
                         except ValueError:
                             raise ParseError(
-                                f"invalid zone type {raw_type!r}", index
+                                f"invalid zone type {raw_type}", index
                             )
                         max_drones = self._positive_int(
                             metadata.get('max_drones', '1'),
@@ -153,17 +158,17 @@ class Parser:
                         graph.add_connection(connection, index)
                     else:
                         raise ParseError(
-                            f"unknown line tag {tag!r} — expected one of "
+                            f"unknown line tag {tag} — expected one of "
                             f"nb_drones, start_hub, end_hub, hub, connection",
                             index)
                     first_content_line = False
-            graph.validate()
-            graph.build_adjacency()
             if nb_drones is None:
                 raise ParseError("missing 'nb_drones:' declaration")
+            graph.validate()
+            graph.build_adjacency()
             return nb_drones, graph
         except OSError as err:
-            raise ParseError(f"cannot read file {path!r}: {err}") from err
+            raise ParseError(f"cannot read file {path}: {err}") from err
 
     def _split_metadata(self, text: str, count: int,
                         index: int) -> tuple[str, str]:
@@ -188,6 +193,7 @@ class Parser:
             ParseError: If the trailing text is not a single, closed
                 '[...]' group.
         """
+        ######################
         parts = text.split(None, count)
         head = " ".join(parts[:count])
         rest = parts[count].strip() if len(parts) > count else ""
@@ -195,13 +201,13 @@ class Parser:
             return head, ""
         if not rest.startswith('[') or not rest.endswith(']'):
             raise ParseError(
-                f"expected a metadata block '[key=value ...]', got {rest!r}",
+                f"expected a metadata block '[key=value ...]', got {rest}",
                 index)
         body = rest[1:-1]
         if '[' in body or ']' in body:
             raise ParseError(
                 f"the metadata block must be a single '[...]' group, "
-                f"got {rest!r}", index)
+                f"got {rest}", index)
         return head, body
 
     def _parse_zone_fields(
@@ -232,7 +238,7 @@ class Parser:
         zone, x_raw, y_raw = fields
         if '-' in zone:
             raise ParseError(
-                f"zone name {zone!r} must not contain '-' "
+                f"zone name {zone} must not contain '-' "
                 f"(connections use '-' as separator)", index
             )
         try:
@@ -241,7 +247,7 @@ class Parser:
         except ValueError:
             raise ParseError(
                 f"zone coordinates must be integers, got "
-                f"{x_raw!r} {y_raw!r}", index)
+                f"{x_raw} {y_raw}", index)
         return zone, x, y
 
     def _parse_metadata(self, body: str, index: int) -> dict[str, str]:
@@ -260,26 +266,26 @@ class Parser:
             The parsed tags. Empty when there was no metadata.
 
         Raises:
-            ParseError: On a token with no '=', an empty key or value, or
+            ParseError: On a item with no '=', an empty key or value, or
                 the same key twice.
         """
         metadata: dict[str, str] = {}
-        tokens = body.split()
-        for token in tokens:
-            key, sep, value = token.partition('=')
+        items = body.split()
+        for item in items:
+            key, sep, value = item.partition('=')
             if sep == "":
                 raise ParseError(
-                    f"metadata tag {token!r} must be written 'key=value'",
+                    f"metadata tag {item} must be written 'key=value'",
                     index)
             if key == "":
                 raise ParseError(
-                    f"metadata tag {token!r} has an empty key", index)
+                    f"metadata tag {item} has an empty key", index)
             if value == "":
                 raise ParseError(
-                    f"metadata tag {token!r} has an empty value", index)
+                    f"metadata tag {item} has an empty value", index)
             if key in metadata:
                 raise ParseError(
-                    f"metadata key {key!r} given more than once", index)
+                    f"metadata key {key} given more than once", index)
             metadata[key] = value
         return metadata
 
@@ -303,17 +309,17 @@ class Parser:
         """
         if '-' not in head:
             raise ParseError(
-                f"expected '<zone1>-<zone2>', got {head!r}", index)
+                f"expected '<zone1>-<zone2>', got {head}", index)
         if head.startswith('-'):
             raise ParseError(
-                f"connection is missing its first zone name, got {head!r}",
+                f"connection is missing its first zone name, got {head}",
                 index)
         if head.endswith('-'):
             raise ParseError(
-                f"connection is missing its second zone name, got {head!r}",
+                f"connection is missing its second zone name, got {head}",
                 index)
-        before, sep, after = head.partition('-')
+        before, _, after = head.partition('-')
         if '-' in after:
             raise ParseError(
-                f"expected exactly two zone names, got {head!r}", index)
+                f"expected exactly two zone names, got {head}", index)
         return before, after

@@ -1,5 +1,3 @@
-"""Renderer: colored terminal output for simulation turns."""
-
 import sys
 
 from fly_in.graph import Graph

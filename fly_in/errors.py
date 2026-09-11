@@ -1,6 +1,3 @@
-"""Custom exceptions for the entire project."""
-
-
 class ParseError(Exception):
     """Raised when the input map file is malformed.
 

@@ -1,5 +1,3 @@
-"""Zone: a single node in the drone network."""
-
 from enum import Enum
 
 
@@ -32,12 +30,10 @@ class Zone:
         self.is_start = is_start
         self.is_end = is_end
 
-    @property
     def is_blocked(self) -> bool:
         """Whether drones are forbidden from entering this zone."""
         return self.zone_type == ZoneType.BLOCKED
 
-    @property
     def entry_cost(self) -> int:
         """Turns needed to move into this zone.
 
@@ -56,7 +52,6 @@ class Zone:
         else:
             raise ValueError("blocked zones cannot be entered")
 
-    @property
     def capacity(self) -> int | float:
         """Drones that may occupy this zone at once.
 

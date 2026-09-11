@@ -42,7 +42,7 @@ class Graph:
                 hub.
         """
         if zone.name in self.zones:
-            raise ParseError(f"duplicate zone name {zone.name!r}", index)
+            raise ParseError(f"duplicate zone name {zone.name}", index)
         if zone.is_start:
             if self._start_name is not None:
                 raise ParseError("duplicate 'start_hub:' declaration", index)
@@ -93,17 +93,16 @@ class Graph:
         for zone_name in (connection.zone_a, connection.zone_b):
             if zone_name not in self.zones:
                 match = self.close_zone_name(zone_name)
-                hint = f" (did you mean {match!r}?)" if match else ""
+                hint = f" (did you mean {match}?)" if match else ""
                 raise ParseError(
-                    f"{zone_name!r} is not a defined zone{hint}", index)
-        if connection.key in self._connection_keys:
+                    f"{zone_name} is not a defined zone{hint}", index)
+        if connection.key() in self._connection_keys:
             raise ParseError(
                 f"connection {connection.zone_a}-{connection.zone_b} "
                 f"was already declared", index)
         self.connections.append(connection)
-        self._connection_keys.add(connection.key)
+        self._connection_keys.add(connection.key())
 
-    @property
     def start(self) -> Zone:
         """The unique start hub.
 
@@ -117,7 +116,6 @@ class Graph:
             raise ParseError("missing 'start_hub:' declaration")
         return self.zones[self._start_name]
 
-    @property
     def end(self) -> Zone:
         """The unique end hub.
 
@@ -193,4 +191,4 @@ class Graph:
         for neighbour, connection in self.neighbours(a):
             if neighbour == b:
                 return connection
-        raise ValueError(f"{a!r} and {b!r} are not connected")
+        raise ValueError(f"{a} and {b} are not connected")

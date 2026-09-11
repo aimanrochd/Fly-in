@@ -1,6 +1,0 @@
-nb_drones: 8
-start_hub: base 0 0
-end_hub: goal 3 0
-hub: wide 1 0 [max_drones=1000]
-connection: base-wide [max_link_capacity=1000]
-connection: wide-goal [max_link_capacity=1000]
