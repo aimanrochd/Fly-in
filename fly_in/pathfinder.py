@@ -62,7 +62,7 @@ class PathFinder:
                 new_key = current_priority - (
                     1 if zone.zone_type == ZoneType.PRIORITY else 0)
                 current = (cost.get(neighbour, float('inf')),
-                        priority_key.get(neighbour, 0))
+                           priority_key.get(neighbour, 0))
                 if (new_cost, new_key) < current:
                     cost[neighbour] = new_cost
                     priority_key[neighbour] = new_key

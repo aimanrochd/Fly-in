@@ -26,7 +26,7 @@ class Scheduler:
         for _ in range(self.nb_drones):
             best = 0
             for path_choice in range(len(drones_per_path)):
-                if (self.paths[path_choice][0] + \
+                if (self.paths[path_choice][0] +
                     drones_per_path[path_choice] * self.spacings[path_choice]
                         < self.paths[best][0]
                         + drones_per_path[best] * self.spacings[best]):

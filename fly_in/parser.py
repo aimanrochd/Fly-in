@@ -89,8 +89,10 @@ class Parser:
 
                     if before != before.rstrip():
                         raise ParseError(
-                            f"unexpected space before ':' in {before + sep} — write "
-                            f"'{before.rstrip()}:' with no space before the colon",
+                            f"unexpected space before ':' in {before + sep} "
+                            f"— write "
+                            f"'{before.rstrip()}:' with no space before the "
+                            "colon",
                             index)
 
                     tag = before.lower().strip()
