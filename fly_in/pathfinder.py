@@ -82,7 +82,7 @@ class PathFinder:
         return path[::-1]
 
     def find_paths(
-        self, max_paths: int | None = None
+        self, max_paths: int
     ) -> list[tuple[int, list[str]]]:
         """Enumerate paths from start to end, respecting capacity.
 
@@ -110,7 +110,7 @@ class PathFinder:
         }
 
         paths: list[tuple[int, list[str]]] = []
-        while max_paths is None or len(paths) < max_paths:
+        while len(paths) < max_paths:
             found = self.shortest_path(zones_remaining, links_remaining)
             if found is None:
                 break

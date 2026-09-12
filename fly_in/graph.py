@@ -53,26 +53,6 @@ class Graph:
             self._end_name = zone.name
         self.zones[zone.name] = zone
 
-    def close_zone_name(self, name: str) -> str | None:
-        """Find a defined zone that differs only by stray characters.
-
-        Used to suggest a correction when a connection references a
-        name that does not exist, e.g. 'hu[b' for 'hub'.
-
-        Args:
-            name: The undefined name from the map file.
-
-        Returns:
-            The closest defined zone name, or None if there is none.
-        """
-        simple = "".join(c for c in name if c.isalnum())
-        if simple == "":
-            return None
-        for defined in self.zones:
-            if "".join(c for c in defined if c.isalnum()) == simple:
-                return defined
-        return None
-
     def add_connection(self, connection: Connection, index: int) -> None:
         """Register a connection after checking both of its endpoints.
 
@@ -92,10 +72,8 @@ class Graph:
         """
         for zone_name in (connection.zone_a, connection.zone_b):
             if zone_name not in self.zones:
-                match = self.close_zone_name(zone_name)
-                hint = f" (did you mean {match}?)" if match else ""
                 raise ParseError(
-                    f"{zone_name} is not a defined zone{hint}", index)
+                    f"{zone_name} is not a defined zone", index)
         if connection.key() in self._connection_keys:
             raise ParseError(
                 f"connection {connection.zone_a}-{connection.zone_b} "

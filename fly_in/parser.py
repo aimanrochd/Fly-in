@@ -95,7 +95,7 @@ class Parser:
                             "colon",
                             index)
 
-                    tag = before.lower().strip()
+                    tag = before.strip()
                     after_content = after.strip()
 
                     if tag == "nb_drones" and not first_content_line:
@@ -169,6 +169,7 @@ class Parser:
             graph.validate()
             graph.build_adjacency()
             return nb_drones, graph
+        # TODO
         except OSError as err:
             raise ParseError(f"cannot read file {path}: {err}") from err
 
