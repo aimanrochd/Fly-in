@@ -1,4 +1,0 @@
-nb_drones: 1
-start_hub: S 0 0 [banana=yellow]
-end_hub: E 1 0
-connection: S-E

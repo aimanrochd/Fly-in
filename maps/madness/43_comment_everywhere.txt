@@ -1,5 +1,0 @@
-# comment
-nb_drones: 1 # inline
-start_hub: S 0 0 # start
-end_hub: E 1 0
-connection: S-E

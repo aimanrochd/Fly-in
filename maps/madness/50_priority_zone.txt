@@ -1,6 +1,0 @@
-nb_drones: 1
-start_hub: S 0 0
-hub: P 1 0 [zone=priority]
-end_hub: E 2 0
-connection: S-P
-connection: P-E

@@ -1,6 +1,0 @@
-nb_drones: 1
-start_hub: S 0 0
-hub: hub 1 0
-end_hub: E 2 0
-connection: S-hub
-connection: hubb-E
