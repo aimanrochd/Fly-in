@@ -45,7 +45,7 @@ def main() -> int:
         turns += 1
         print(renderer.render(moves))
 
-    print(f"turns: {turns}", file=sys.stderr)
+    print(f"turns: {turns}")
     return 0
 
 

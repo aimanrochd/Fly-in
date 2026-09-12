@@ -1,0 +1,5 @@
+nb_drones: 1
+start_hub: S 0 0
+end_hub: E 1 0
+banana: 5
+connection: S-E

@@ -4,53 +4,54 @@ from fly_in.graph import Graph
 
 
 class Scheduler:
-    """Decides how many drones travel on each route."""
+    """Decides how many drones travel on each path."""
 
-    def __init__(self, routes: list[tuple[int, list[str]]],
+    def __init__(self, paths: list[tuple[int, list[str]]],
                  nb_drones: int, graph: Graph) -> None:
-        self.routes = routes
+        self.paths = paths
         self.nb_drones = nb_drones
         self.graph = graph
-        self.spacings = [self._spacing(path) for _, path in routes]
+        self.spacings = [self._spacing(path) for _, path in paths]
 
     def _spacing(self, path: list[str]) -> int:
-        """Turns between consecutive drones on this route.
+        """Turns between consecutive drones on this path.
 
         Limited by the most expensive zone on the path.
         """
         return max(self.graph.zones[name].entry_cost() for name in path[1:])
 
     def distribute(self) -> list[int]:
-        """Assign each drone to the route where it delays least."""
-        counts = [0] * len(self.routes)
+        """Assign each drone to the path where it delays least."""
+        drones_per_path = [0] * len(self.paths)
         for _ in range(self.nb_drones):
             best = 0
-            for i in range(len(counts)):
-                if (self.routes[i][0] + counts[i] * self.spacings[i]
-                        < self.routes[best][0]
-                        + counts[best] * self.spacings[best]):
-                    best = i
-            counts[best] += 1
-        return counts
+            for path_choice in range(len(drones_per_path)):
+                if (self.paths[path_choice][0] + \
+                    drones_per_path[path_choice] * self.spacings[path_choice]
+                        < self.paths[best][0]
+                        + drones_per_path[best] * self.spacings[best]):
+                    best = path_choice
+            drones_per_path[best] += 1
+        return drones_per_path
 
     def assignments(self) -> list[int]:
-        """Route index for each drone, in drone order."""
-        counts = self.distribute()
-        result: list[int] = []
-        for i in range(len(counts)):
-            for _ in range(counts[i]):
-                result.append(i)
-        return result
+        """Path choice for each drone, in drone order."""
+        drones_per_path = self.distribute()
+        path_choices: list[int] = []
+        for path_choice in range(len(drones_per_path)):
+            for _ in range(drones_per_path[path_choice]):
+                path_choices.append(path_choice)
+        return path_choices
 
 
 class Simulation:
     """Runs the turn-by-turn movement of the fleet."""
 
     def __init__(self, nb_drones: int,
-                 routes: list[tuple[int, list[str]]],
+                 paths: list[tuple[int, list[str]]],
                  graph: Graph) -> None:
         self.nb_drones = nb_drones
-        self.paths = [p for _, p in routes]
+        self.paths = [p for _, p in paths]
         self.graph = graph
 
         self.active_drones: list[Drone] = []
@@ -60,8 +61,8 @@ class Simulation:
         self.drones_on_link: dict[tuple[str, str], int] = {}
         self._drone_link: dict[int, tuple[str, str]] = {}
 
-        assignments = Scheduler(routes, nb_drones, graph).assignments()
-        self.waiting = [(i + 1, r) for i, r in enumerate(assignments)]
+        assignments = Scheduler(paths, nb_drones, graph).assignments()
+        self.waiting = [(i + 1, p) for i, p in enumerate(assignments)]
 
     def _can_enter_zone(self, zone_name: str) -> bool:
         """True if the zone has room for another drone."""
@@ -127,18 +128,18 @@ class Simulation:
         return moves
 
     def _start_waiting_drones(self) -> list[str]:
-        """Try to launch new drones, at most one per route per turn."""
+        """Try to launch new drones, at most one per path per turn."""
         moves: list[str] = []
         remaining: list[tuple[int, int]] = []
 
-        for drone_id, route_index in self.waiting:
-            path = self.paths[route_index]
+        for drone_id, path_choice in self.waiting:
+            path = self.paths[path_choice]
             first_zone = path[1]
             conn = self.graph.connection_between(path[0], first_zone)
 
             if (not self._can_enter_zone(first_zone)
                     or not self._link_has_room(conn)):
-                remaining.append((drone_id, route_index))
+                remaining.append((drone_id, path_choice))
                 continue
 
             drone = Drone(drone_id, path)

@@ -1,0 +1,2 @@
+nb_drones 3
+start_hub: S 0 0
