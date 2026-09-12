@@ -1,11 +1,12 @@
 """Entry point: parse a map file and run the drone simulation."""
 
 import sys
-from fly_in.parser import Parser
+
 from fly_in.errors import ParseError
+from fly_in.parser import Parser
 from fly_in.pathfinder import PathFinder
-from fly_in.scheduler import Simulation
 from fly_in.render import Renderer
+from fly_in.scheduler import Simulation
 
 
 def main() -> int:
@@ -28,12 +29,12 @@ def main() -> int:
         print(err, file=sys.stderr)
         return 1
 
-    paths = PathFinder(graph).find_paths(max_paths=drones)
-    if not paths:
+    routes = PathFinder(graph).find_paths(max_paths=drones)
+    if not routes:
         print("no route from start to end", file=sys.stderr)
         return 1
 
-    sim = Simulation(drones, paths, graph)
+    sim = Simulation(drones, routes, graph)
     renderer = Renderer(graph)
     turns = 0
     while not sim.is_complete():
@@ -45,7 +46,7 @@ def main() -> int:
         turns += 1
         print(renderer.render(moves))
 
-    print(f"turns: {turns}")
+    print(f"turns: {turns}", file=sys.stderr)
     return 0
 
 

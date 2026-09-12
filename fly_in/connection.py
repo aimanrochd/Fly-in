@@ -19,32 +19,6 @@ class Connection:
         self.zone_b = zone_b
         self.max_link_capacity = max_link_capacity
 
-    def other_end(self, name: str) -> str:
-        """Return the zone at the far side of this connection.
-
-        Connections are undirected in the map file, so a drone standing
-        on one endpoint uses this to find where the link leads.
-
-        Args:
-            name: Name of the endpoint the drone is currently on.
-
-        Returns:
-            The name of the zone at the other end.
-
-        Raises:
-            ValueError: If name is not an endpoint of this connection.
-                That means a caller is confused about the graph, so it
-                fails loudly rather than returning something wrong.
-        """
-        if name == self.zone_a:
-            return self.zone_b
-        if name == self.zone_b:
-            return self.zone_a
-        raise ValueError(
-            f"{name} is not an endpoint of connection "
-            f"{self.zone_a}-{self.zone_b}"
-        )
-
     def key(self) -> tuple[str, str]:
         """Order-independent identity for duplicate detection.
 

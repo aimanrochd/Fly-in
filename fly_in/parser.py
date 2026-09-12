@@ -195,7 +195,6 @@ class Parser:
             ParseError: If the trailing text is not a single, closed
                 '[...]' group.
         """
-        ######################
         parts = text.split(None, count)
         head = " ".join(parts[:count])
         rest = parts[count].strip() if len(parts) > count else ""

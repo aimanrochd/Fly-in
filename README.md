@@ -107,10 +107,8 @@ turns: 6
 - [Dijkstra's algorithm — Wikipedia](https://en.wikipedia.org/wiki/Dijkstra%27s_algorithm)
 - [PEP 257 — Docstring Conventions](https://peps.python.org/pep-0257/)
 
-**AI usage:** *<describe honestly and specifically what you used AI
-for — e.g. "Used an AI assistant to help debug a crash in the
-drone-landing detection logic in `scheduler.py`, and to review
-connection-capacity handling for multi-turn crossings. All suggested
-changes were reviewed, tested against custom map files, and understood
-before being committed." Replace this with what you actually did —
-you'll be asked to explain it live.>*
+**AI usage:** Used Claude to help debug issues encountered during
+development and to better understand parts of the problem (parsing
+rules, capacity/turn mechanics). All suggestions were reviewed, tested
+against the provided and custom map files, and understood before being
+committed.
