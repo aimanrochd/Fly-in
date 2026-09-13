@@ -1,8 +1,8 @@
 """PathFinder: shortest and fleet-capacity-aware paths through a Graph."""
 
 import heapq
-from fly_in.graph import Graph
-from fly_in.zone import ZoneType
+from graph import Graph
+from zone import ZoneType
 
 
 class PathFinder:

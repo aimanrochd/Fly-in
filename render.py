@@ -1,8 +1,7 @@
 """Renderer: formats a turn's drone moves for display."""
 
 import sys
-
-from fly_in.graph import Graph
+from graph import Graph
 
 COLORS = {
     "red": "\033[31m",

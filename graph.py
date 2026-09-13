@@ -1,8 +1,8 @@
 """Graph: the network of zones and the connections between them."""
 
-from fly_in.zone import Zone
-from fly_in.connection import Connection
-from fly_in.errors import ParseError
+from zone import Zone
+from connection import Connection
+from errors import ParseError
 
 
 class Graph:

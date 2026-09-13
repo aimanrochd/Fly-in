@@ -1,9 +1,9 @@
 """Parser: turn a map file into a validated Graph plus a drone count."""
 
-from fly_in.errors import ParseError
-from fly_in.graph import Graph
-from fly_in.zone import Zone, ZoneType
-from fly_in.connection import Connection
+from errors import ParseError
+from graph import Graph
+from zone import Zone, ZoneType
+from connection import Connection
 
 
 class Parser:

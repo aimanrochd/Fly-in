@@ -1,8 +1,8 @@
 """Scheduler and Simulation: assign drones to paths and run the fleet."""
 
-from fly_in.connection import Connection
-from fly_in.drone import Drone
-from fly_in.graph import Graph
+from connection import Connection
+from drone import Drone
+from graph import Graph
 
 
 class Scheduler:

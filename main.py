@@ -2,11 +2,11 @@
 
 import sys
 
-from fly_in.errors import ParseError
-from fly_in.parser import Parser
-from fly_in.pathfinder import PathFinder
-from fly_in.render import Renderer
-from fly_in.scheduler import Simulation
+from errors import ParseError
+from parser import Parser
+from pathfinder import PathFinder
+from render import Renderer
+from scheduler import Simulation
 
 
 def main() -> int:
