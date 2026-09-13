@@ -20,6 +20,7 @@ class Graph:
             the adjacency list.
     """
     def __init__(self) -> None:
+        """Create an empty graph with no zones, connections, or hubs."""
         self.zones: dict[str, Zone] = {}
         self.connections: list[Connection] = []
         self._connection_keys: set[tuple[str, str]] = set()
@@ -87,6 +88,9 @@ class Graph:
         Raising here rather than returning None means callers get a
         real Zone and mypy can narrow the type.
 
+        Returns:
+            The zone declared as the start hub.
+
         Raises:
             ParseError: If no start hub was declared.
         """
@@ -99,6 +103,9 @@ class Graph:
 
         Raising here rather than returning None means callers get a
         real Zone and mypy can narrow the type.
+
+        Returns:
+            The zone declared as the end hub.
 
         Raises:
             ParseError: If no end hub was declared.

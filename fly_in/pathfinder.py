@@ -1,3 +1,5 @@
+"""PathFinder: shortest and fleet-capacity-aware paths through a Graph."""
+
 import heapq
 from fly_in.graph import Graph
 from fly_in.zone import ZoneType
@@ -11,8 +13,16 @@ class PathFinder:
     because zones and connections hold a limited number of drones, so a
     fleet queuing along one path finishes far later than that path's
     length suggests.
+
+    Attributes:
+        graph: The zone network to search.
     """
     def __init__(self, graph: Graph) -> None:
+        """Create a path finder over the given graph.
+
+        Args:
+            graph: The zone network to search.
+        """
         self.graph = graph
 
     def shortest_path(
@@ -72,7 +82,17 @@ class PathFinder:
 
     def _build_path(self, previous: dict[str, str],
                     start: str, end: str) -> list[str]:
-        """Rebuild a path by walking the predecessor map backwards."""
+        """Rebuild a path by walking the predecessor map backwards.
+
+        Args:
+            previous: Map from each visited zone to the zone it was
+                reached from.
+            start: Name of the start hub.
+            end: Name of the end hub.
+
+        Returns:
+            The zone names from start to end, in travel order.
+        """
         path: list[str] = []
         current = end
         while current != start:
@@ -96,7 +116,7 @@ class PathFinder:
         Args:
             max_paths: Stop once this many paths are found (e.g. the
                 drone count — there's no use for more paths than
-                drones). Omit to search until capacity runs out.
+                drones).
 
         Returns:
             Pairs of (cost, path), cheapest first.

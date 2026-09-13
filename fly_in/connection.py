@@ -15,6 +15,14 @@ class Connection:
     """
     def __init__(self, zone_a: str, zone_b: str,
                  max_link_capacity: int) -> None:
+        """Create a connection between two named zones.
+
+        Args:
+            zone_a: Name of the first endpoint.
+            zone_b: Name of the second endpoint.
+            max_link_capacity: Drones that may traverse this link in
+                one turn.
+        """
         self.zone_a = zone_a
         self.zone_b = zone_b
         self.max_link_capacity = max_link_capacity

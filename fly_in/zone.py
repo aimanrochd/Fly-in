@@ -15,12 +15,36 @@ class ZoneType(Enum):
 
 
 class Zone:
-    """One node in the graph, with its cost and capacity rules."""
+    """One node in the graph, with its cost and capacity rules.
+
+    Attributes:
+        name: The zone's unique name.
+        x: X coordinate, as declared in the map file.
+        y: Y coordinate, as declared in the map file.
+        zone_type: The zone's type, which determines entry cost and
+            whether it is blocked.
+        color: Display color from the map file, or None if unset.
+        max_drones: Declared capacity, before the start/end hub
+            override applied in capacity().
+        is_start: Whether this zone is the start hub.
+        is_end: Whether this zone is the end hub.
+    """
     def __init__(self, name: str, x: int, y: int,
                  zone_type: ZoneType, color: str | None,
                  max_drones: int, is_start: bool,
                  is_end: bool) -> None:
-        """Store the zone's fields exactly as the map file declared them."""
+        """Store the zone's fields exactly as the map file declared them.
+
+        Args:
+            name: The zone's unique name.
+            x: X coordinate.
+            y: Y coordinate.
+            zone_type: The zone's type.
+            color: Display color, or None if unset.
+            max_drones: Declared capacity.
+            is_start: Whether this zone is the start hub.
+            is_end: Whether this zone is the end hub.
+        """
         self.name = name
         self.x = x
         self.y = y
@@ -31,11 +55,18 @@ class Zone:
         self.is_end = is_end
 
     def is_blocked(self) -> bool:
-        """Whether drones are forbidden from entering this zone."""
+        """Whether drones are forbidden from entering this zone.
+
+        Returns:
+            True if the zone type is BLOCKED.
+        """
         return self.zone_type == ZoneType.BLOCKED
 
     def entry_cost(self) -> int:
         """Turns needed to move into this zone.
+
+        Returns:
+            1 for normal and priority zones, 2 for restricted zones.
 
         Raises:
             ValueError: For a blocked zone. The subject calls a path
@@ -58,6 +89,9 @@ class Zone:
         Infinite for the start and end hubs, which the subject exempts
         from capacity limits. max_drones stays a faithful record of
         what the file said.
+
+        Returns:
+            max_drones, or float('inf') for the start and end hubs.
         """
         if self.is_start or self.is_end:
             return float('inf')

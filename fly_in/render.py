@@ -1,3 +1,5 @@
+"""Renderer: formats a turn's drone moves for display."""
+
 import sys
 
 from fly_in.graph import Graph
@@ -26,9 +28,21 @@ RESET = "\033[0m"
 
 
 class Renderer:
-    """Formats a turn's moves with the colors from the map file."""
+    """Formats a turn's moves with the colors from the map file.
+
+    Attributes:
+        graph: The zone network, used to look up each destination
+            zone's declared color.
+        use_color: Whether to emit ANSI color codes. False when stdout
+            is not a terminal, so piped output stays plain.
+    """
     def __init__(self, graph: Graph) -> None:
-        """Store the graph and detect whether output is a terminal."""
+        """Store the graph and detect whether output is a terminal.
+
+        Args:
+            graph: The zone network, used to look up zone colors when
+                rendering.
+        """
         self.graph = graph
         self.use_color = sys.stdout.isatty()
 

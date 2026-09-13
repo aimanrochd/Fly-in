@@ -18,6 +18,12 @@ class Drone:
         transit_link: Name of the connection being crossed, or None.
     """
     def __init__(self, drone_id: int, path: list[str]) -> None:
+        """Create a drone positioned at the start of its assigned path.
+
+        Args:
+            drone_id: Unique identifier, used to build the output label.
+            path: The zone names the drone will travel, start to end.
+        """
         self.drone_id = drone_id
         self.path = path
         self.path_index = 0
@@ -26,11 +32,20 @@ class Drone:
         self.transit_link: str | None = None
 
     def drone_name(self) -> str:
-        """Return the output label for this drone, e.g. 'D1'."""
+        """Return the output label for this drone, e.g. 'D1'.
+
+        Returns:
+            The drone's label, its id prefixed with 'D'.
+        """
         return f"D{self.drone_id}"
 
     def on_link(self) -> bool:
-        """Whether the drone is currently on a connection between zones."""
+        """Whether the drone is currently on a connection between zones.
+
+        Returns:
+            True if the drone is mid-crossing, False if it is idle in
+            a zone.
+        """
         return self.arriving_in > 0
 
     def start_moving(self, turns: int, link_name: str) -> None:
@@ -64,5 +79,10 @@ class Drone:
         return True
 
     def is_finished(self) -> bool:
-        """True once the drone has landed on the last zone of its path."""
+        """True once the drone has landed on the last zone of its path.
+
+        Returns:
+            True if the drone's current position is the last zone of
+            its path.
+        """
         return self.path_index == len(self.path) - 1
