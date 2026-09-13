@@ -169,7 +169,6 @@ class Parser:
             graph.validate()
             graph.build_adjacency()
             return nb_drones, graph
-        # TODO
         except OSError as err:
             raise ParseError(f"cannot read file {path}: {err}") from err
 
